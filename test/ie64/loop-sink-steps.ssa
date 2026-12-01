@@ -1,0 +1,20 @@
+# One pointer feeds two constant steps, each into its own header phi.
+export function w $twosteps(l %p, l %n) {
+@start
+	jmp @head
+@head
+	%a =l phi @start %p, @body %a1
+	%b =l phi @start %p, @body %b1
+	%k =l phi @start 0, @body %k1
+	%c =w csltl %k, %n
+	jnz %c, @body, @exit
+@body
+	%v =w loadw %a
+	%a1 =l add %a, 4
+	%b1 =l add %a, 8
+	storew %v, %b
+	%k1 =l add %k, 1
+	jmp @head
+@exit
+	ret 0
+}

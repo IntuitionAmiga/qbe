@@ -8,6 +8,7 @@ expected=${TMPDIR:-/tmp}/qbe-ie64-$$.expected
 image=${TMPDIR:-/tmp}/qbe-ie64-$$.ie64
 asm=${IE64ASM:-../IntuitionEngine/sdk/bin/ie64asm}
 trap 'rm -f "$tmp" "$expected" "$image"' EXIT HUP INT TERM
+. "$(dirname "$0")/timeout.sh"
 
 for in in test/ie64/*.ssa
 do
@@ -29,7 +30,8 @@ do
 	copy-forward.ssa) level=-O1 ;;
 	*) level=-O2 ;;
 	esac
-	"$bin" -t ie64 $level $noinline -o "$tmp" "$in"
+	# A compiler hang must fail the check, not stall it.
+	run_timeout 60 "$bin" -t ie64 $level $noinline -o "$tmp" "$in"
 	cat "$gold" > "$expected"
 	if diff -u "$expected" "$tmp"
 	then

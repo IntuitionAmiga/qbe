@@ -1,0 +1,266 @@
+export
+function $twosteps(l %.1, l %.3, l %.5) {
+@start.1
+	%.2 =l alloc8 8
+	storel %.1, %.2
+	%.4 =l alloc8 8
+	storel %.3, %.4
+	%.6 =l alloc8 8
+	storel %.5, %.6
+	%.7 =l alloc8 8
+	%.9 =l alloc8 8
+	%.11 =l alloc8 8
+@body.2
+	%.8 =l loadl %.2
+	storel %.8, %.7
+	%.10 =l loadl %.4
+	storel %.10, %.9
+	%.12 =l extsw 0
+	storel %.12, %.11
+@for_cond.3
+	%.13 =l loadl %.11
+	%.14 =l loadl %.6
+	%.15 =w cultl %.13, %.14
+	jnz %.15, @for_body.4, @for_join.6
+@for_body.4
+	%.16 =l loadl %.9
+	%.17 =w loadw %.16
+	%.18 =l loadl %.7
+	storew %.17, %.18
+	%.19 =l loadl %.7
+	%.20 =l extsw 1
+	%.21 =l mul %.20, 4
+	%.22 =l add %.19, %.21
+	storel %.22, %.7
+	%.23 =l loadl %.9
+	%.24 =l extsw 2
+	%.25 =l mul %.24, 4
+	%.26 =l add %.23, %.25
+	storel %.26, %.9
+@for_cont.5
+	%.27 =l loadl %.11
+	%.28 =l add %.27, 1
+	storel %.28, %.11
+	jmp @for_cond.3
+@for_join.6
+	ret
+}
+export
+function $steps2(l %.1, l %.3) {
+@start.7
+	%.2 =l alloc8 8
+	storel %.1, %.2
+	%.4 =l alloc8 8
+	storel %.3, %.4
+	%.5 =l alloc8 8
+	%.7 =l alloc8 8
+@body.8
+	%.6 =l loadl %.2
+	storel %.6, %.5
+	%.8 =l loadl %.2
+	storel %.8, %.7
+@while_cond.9
+	%.9 =l loadl %.4
+	%.10 =l sub %.9, 1
+	storel %.10, %.4
+	%.11 =l extsw 0
+	%.12 =w csgtl %.9, %.11
+	jnz %.12, @while_body.10, @while_join.11
+@while_body.10
+	%.13 =l loadl %.7
+	%.14 =l loadl %.5
+	storel %.13, %.14
+	%.15 =l loadl %.7
+	%.16 =l extsw 1
+	%.17 =l mul %.16, 8
+	%.18 =l add %.15, %.17
+	storel %.18, %.7
+	%.19 =l loadl %.5
+	%.20 =l extsw 2
+	%.21 =l mul %.20, 8
+	%.22 =l add %.19, %.21
+	storel %.22, %.5
+	jmp @while_cond.9
+@while_join.11
+	ret
+}
+export
+function $bigstride(l %.1) {
+@start.12
+	%.2 =l alloc8 8
+	storel %.1, %.2
+	%.3 =l alloc8 8
+@body.13
+	%.4 =l extsw 0
+	storel %.4, %.3
+@for_cond.14
+	%.5 =l loadl %.3
+	%.6 =w cultl %.5, 4294967296
+	jnz %.6, @for_body.15, @for_join.17
+@for_body.15
+	%.7 =l loadl %.2
+	%.8 =l loadl %.3
+	%.9 =l mul %.8, 4294967296
+	%.10 =l add %.7, %.9
+	%.11 =l add %.10, 0
+	%.12 =l extsw 0
+	%.13 =l mul %.12, 1
+	%.14 =l add %.11, %.13
+	storeb 1, %.14
+@for_cont.16
+	%.15 =l loadl %.3
+	%.16 =l add %.15, 1
+	storel %.16, %.3
+	jmp @for_cond.14
+@for_join.17
+	ret
+}
+export
+function $bigsigned(l %.1) {
+@start.18
+	%.2 =l alloc8 8
+	storel %.1, %.2
+	%.3 =l alloc8 8
+@body.19
+	%.4 =l extsw 0
+	storel %.4, %.3
+@for_cond.20
+	%.5 =l loadl %.3
+	%.6 =w csltl %.5, 4611686018427387904
+	jnz %.6, @for_body.21, @for_join.23
+@for_body.21
+	%.7 =l loadl %.2
+	%.8 =l loadl %.3
+	%.9 =l mul %.8, 1048576
+	%.10 =l add %.7, %.9
+	%.11 =l add %.10, 0
+	%.12 =l extsw 0
+	%.13 =l mul %.12, 1
+	%.14 =l add %.11, %.13
+	storeb 1, %.14
+@for_cont.22
+	%.15 =l loadl %.3
+	%.16 =l add %.15, 1
+	storel %.16, %.3
+	jmp @for_cond.20
+@for_join.23
+	ret
+}
+export
+function $hugeconst(l %.1) {
+@start.24
+	%.2 =l alloc8 8
+	storel %.1, %.2
+	%.3 =l alloc8 8
+@body.25
+	%.4 =l extsw 0
+	storel %.4, %.3
+@for_cond.26
+	%.5 =l loadl %.3
+	%.6 =w csltl %.5, 4611686018427387904
+	jnz %.6, @for_body.27, @for_join.29
+@for_body.27
+	%.7 =l loadl %.2
+	%.8 =l loadl %.3
+	%.9 =l mul %.8, 1
+	%.10 =l add %.7, %.9
+	storeb 1, %.10
+@for_cont.28
+	%.11 =l loadl %.3
+	%.12 =l add %.11, 1
+	storel %.12, %.3
+	jmp @for_cond.26
+@for_join.29
+	ret
+}
+export
+function $midvar(l %.1, l %.3) {
+@start.30
+	%.2 =l alloc8 8
+	storel %.1, %.2
+	%.4 =l alloc8 8
+	storel %.3, %.4
+	%.5 =l alloc8 8
+@body.31
+	%.6 =l extsw 0
+	storel %.6, %.5
+@for_cond.32
+	%.7 =l loadl %.5
+	%.8 =l loadl %.4
+	%.9 =w cultl %.7, %.8
+	jnz %.9, @for_body.33, @for_join.35
+@for_body.33
+	%.10 =l loadl %.2
+	%.11 =l loadl %.5
+	%.12 =l mul %.11, 1048576
+	%.13 =l add %.10, %.12
+	%.14 =l add %.13, 0
+	%.15 =l extsw 0
+	%.16 =l mul %.15, 1
+	%.17 =l add %.14, %.16
+	storeb 1, %.17
+@for_cont.34
+	%.18 =l loadl %.5
+	%.19 =l add %.18, 1
+	storel %.19, %.5
+	jmp @for_cond.32
+@for_join.35
+	ret
+}
+export
+function $smallvar(l %.1, l %.3) {
+@start.36
+	%.2 =l alloc8 8
+	storel %.1, %.2
+	%.4 =l alloc8 8
+	storel %.3, %.4
+	%.5 =l alloc8 8
+@body.37
+	%.6 =l extsw 0
+	storel %.6, %.5
+@for_cond.38
+	%.7 =l loadl %.5
+	%.8 =l loadl %.4
+	%.9 =w cultl %.7, %.8
+	jnz %.9, @for_body.39, @for_join.41
+@for_body.39
+	%.10 =l loadl %.2
+	%.11 =l loadl %.5
+	%.12 =l mul %.11, 4
+	%.13 =l add %.10, %.12
+	storew 1, %.13 #!2
+@for_cont.40
+	%.14 =l loadl %.5
+	%.15 =l add %.14, 1
+	storel %.15, %.5
+	jmp @for_cond.38
+@for_join.41
+	ret
+}
+export
+function $shortc(l %.1) {
+@start.42
+	%.2 =l alloc8 8
+	storel %.1, %.2
+	%.3 =l alloc8 8
+@body.43
+	%.4 =l extsw 0
+	storel %.4, %.3
+@for_cond.44
+	%.5 =l loadl %.3
+	%.6 =w csltl %.5, 4611686018427387904
+	jnz %.6, @for_body.45, @for_join.47
+@for_body.45
+	%.7 =l loadl %.2
+	%.8 =l loadl %.3
+	%.9 =l mul %.8, 2
+	%.10 =l add %.7, %.9
+	storeh 1, %.10 #!1
+@for_cont.46
+	%.11 =l loadl %.3
+	%.12 =l add %.11, 1
+	storel %.12, %.3
+	jmp @for_cond.44
+@for_join.47
+	ret
+}

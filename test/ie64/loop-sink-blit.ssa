@@ -1,0 +1,18 @@
+export
+function $g(l %p, l %d, w %n) {
+@start
+	jmp @c
+@c
+	%q =l phi @start %p, @b %q2
+	%e =l phi @start %d, @b %e2
+	%m =w phi @start %n, @b %m2
+	%m2 =w sub %m, 1
+	jnz %m, @b, @j
+@b
+	%q2 =l add %q, 12
+	%e2 =l add %e, 12
+	blit %q, %e, 12
+	jmp @c
+@j
+	ret
+}

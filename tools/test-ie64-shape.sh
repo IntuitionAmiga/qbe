@@ -5,6 +5,8 @@
 # Intuition Engine tree.
 set -eu
 
+. "$(dirname "$0")/timeout.sh"
+
 qbe=${1:-./qbe}
 tmp=${TMPDIR:-/tmp}/qbe-ie64-shape-$$
 trap 'rm -f "$tmp".*' EXIT HUP INT TERM
@@ -49,7 +51,7 @@ done
 
 # A counter that the loop also reads keeps one extra add, and no extension.
 # Marked signed int counters widen by default; -fno-widen-ub keeps eight or more.
-for name in idx szt; do
+for name in idx; do
 	section "$tmp.loops" $name | awk '
 		/^\.L[0-9]+:/ { inloop = 1; next }
 		inloop && /^\t/ { n++; if ($0 ~ /sext|lsl|mulu/) bad = 1 }
@@ -82,6 +84,61 @@ done
 "$qbe" -t ie64 -O2 -fno-inline -mbranch-imm -o "$tmp.assoc" test/ie64/widen-assoc.ssa
 "$qbe" -t ie64 -O2 -fno-inline -mbranch-imm -fno-widen-ub -o "$tmp.assoc2" test/ie64/widen-assoc.ssa
 cmp -s "$tmp.assoc" "$tmp.assoc2" || fail "a merged operation kept its no-wrap mark"
+
+# size_t and long counters, and post-increment pointers, reach the same
+# shape: loads and stores at displacement 0, one add per pointer, one exit.
+"$qbe" -t ie64 -O2 -fno-inline -mbranch-imm -o "$tmp.size" test/ie64/loop-size.ssa
+for name in bzero8 pinc pcpy; do
+	section "$tmp.size" $name | awk '
+		/^\.L[0-9]+:/ { inloop = 1; next }
+		inloop && /^\t/ { n++; if ($0 ~ /sext|lsl|mulu|move|\(r[0-9]+\)/ == 0 && $0 ~ /load|store/) bad = 1
+			if ($0 ~ /move|lsl|sext/) bad = 1
+			if ($0 ~ /(load|store)[.a-z]* r[0-9]+, [0-9]+\(/) bad = 1 }
+		inloop && /^\tb[a-z]+ / { exit }
+		END { exit (bad || n == 0) }' || fail "$name is not a displacement-0 pointer loop"
+done
+# Only one compare and branch closes a pointer loop, with an end pointer.
+for name in bzero8; do
+	section "$tmp.size" $name | rg -q "^\tbne r[0-9]+, r[0-9]+, " || fail "$name has no end-pointer exit"
+done
+# A counter that the loop or its caller reads keeps its index.
+section "$tmp.size" after | rg -q "bhi" || fail "after lost its counter"
+section "$tmp.size" uses | rg -q "bhi" || fail "uses lost its counter"
+
+# A long counter whose scaled end offset could wrap keeps its index.
+"$qbe" -t ie64 -O2 -fno-inline -mbranch-imm -o "$tmp.edge" test/ie64/loop-size-edge.ssa
+for name in bigstride bigsigned midvar shortc smallvar; do
+	if section "$tmp.edge" $name | rg -q "^\tbne r[0-9]+, r[0-9]+, "; then
+		fail "$name turned a wrapping end offset into an end pointer"
+	fi
+done
+for name in hugeconst; do
+	section "$tmp.edge" $name | rg -q "^\tbne r[0-9]+, r[0-9]+, " || fail "$name has no end-pointer exit"
+done
+# Two steps of one pointer in a block must compile (they once looped forever).
+run_timeout 20 "$qbe" -t ie64 -O2 -fno-inline -mbranch-imm -o "$tmp.steps" test/ie64/loop-sink-steps.ssa || fail "two steps of one pointer"
+
+# The step of a pointer moves after its last use, but never into a call
+# group or a blit pair.
+run_timeout 20 "$qbe" -t ie64 -O2 -fno-inline -mbranch-imm -o "$tmp.call" test/ie64/loop-sink-call.ssa || fail "step sunk into a call group"
+run_timeout 20 "$qbe" -t ie64 -O2 -fno-inline -mbranch-imm -o "$tmp.blit" test/ie64/loop-sink-blit.ssa || fail "step sunk between blit0 and blit1"
+# A variable bound with a stride above 1 keeps the counter: its scaled end
+# offset could wrap.
+for name in wrap8 wrap2; do
+	if section "$tmp.call" $name | rg -q "^\tbne r[0-9]+, r[0-9]+, "; then
+		fail "$name took an end pointer for a variable bound"
+	fi
+done
+
+# A step does not sink below the exit test that reads the old pointer: the
+# test keeps its fused branch and no copy of the pointer is traded for a
+# materialised boolean.
+"$qbe" -t ie64 -O2 -fno-inline -mbranch-imm -o "$tmp.cmp" test/ie64/loop-sink-cmp.ssa
+for name in oldcmp oldcmp2 oldcmp3 newcmp; do
+	if section "$tmp.cmp" $name | rg -q "Lcmp"; then
+		fail "$name materialises its exit test"
+	fi
+done
 
 # Entry arguments stay in their registers.
 if rg -q "move.q r30" "$tmp.entry"; then

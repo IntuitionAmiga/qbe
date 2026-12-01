@@ -231,12 +231,11 @@ szt:
 .align 16
 wh:
 	move.l r2, r2
-	moveq r5, #5
+	moveq r4, #5
 	beq r2, r0, .L54
 .L53:
-	move.q r3, r1
+	store.l r4, (r1)
 	add.q r1, r1, #4
-	store.l r5, (r3)
 	sub.l r2, r2, #1
 	bne r2, r0, .L53
 .L54:

@@ -15,8 +15,8 @@ phialloc:
 	bge r3, r6, .L5
 .L3:
 	add.l r2, r2, #1
-	add.q r3, r1, #4
 	store.l r7, (r1)
+	add.q r3, r1, #4
 	beq r2, r0, .L6
 .L4:
 	move.q r1, r3

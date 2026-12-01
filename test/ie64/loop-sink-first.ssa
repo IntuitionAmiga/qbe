@@ -1,0 +1,18 @@
+# The step is the first instruction of its block and sinks past a load.
+export function w $first(l %p, l %n) {
+@start
+	jmp @head
+@head
+	%a =l phi @start %p, @body %a1
+	%k =l phi @start 0, @body %k1
+	%c =w csltl %k, %n
+	jnz %c, @body, @exit
+@body
+	%a1 =l add %a, 4
+	%v =w loadw %a
+	storew %v, %a
+	%k1 =l add %k, 1
+	jmp @head
+@exit
+	ret 0
+}

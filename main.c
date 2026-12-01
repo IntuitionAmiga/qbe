@@ -168,6 +168,7 @@ funcdo(Fn *fn)
 	if (optlevel >= 2 && strcmp(T.name, "ie64") == 0) {
 		ie64_searchloops(fn);
 		reduced = lreduce(fn);
+		lsinkstep(fn);
 		if (lwiden(fn)) {
 			gvn(fn);
 			fillcfg(fn);

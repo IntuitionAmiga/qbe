@@ -600,8 +600,8 @@ static Phi *pairphi(int, Ref, Blk *, Ref, Blk *, Ref, Blk *);
 enum { MaxPtr = 4 };
 
 /* Match the common index shared by up to four addresses. The index is
- * a zero-based word counter that steps by one below a loop-invariant
- * bound. The test is unsigned, or signed: a signed counter that passes
+ * a zero-based word or long counter that steps by one below a
+ * loop-invariant bound. The test is unsigned, or signed: a signed counter that passes
  * the test lies in [0, bound) and so cannot wrap, and its sign and zero
  * extensions agree. A signed bound is clamped at zero for the end address,
  * so that a negative bound gives an empty loop.
@@ -614,46 +614,81 @@ ptrreduce(Fn *fn, Blk *h, Blk *b, Blk *pre, Phi **pp)
 	Tmp *t;
 	Use *u;
 	Ins *inc, *test, *ext, *scale, *i, *addr[MaxPtr], code[8], next[MaxPtr];
+	Ins *ua[MaxPtr];
 	Ref limit, off, step, base[MaxPtr], end;
 	uint n, j, na;
 	int64_t stride, bound;
-	int sign;
+	int sign, wide, cmp;
 
 	p = *pp;
 	test = defins(fn, h->jmp.arg);
 	inc = defins(fn, phiarg(p, b));
-	if (p->cls != Kw || h->s1 != b || !consteq(fn, phiarg(p, pre), 0)
-	|| !inc || inc->cls != Kw || inc->op != Oadd
+	wide = p->cls == Kl;
+	cmp = wide ? Ocmpl : Ocmpw;
+	if ((p->cls != Kw && !wide) || h->s1 != b || !consteq(fn, phiarg(p, pre), 0)
+	|| !inc || inc->cls != p->cls || inc->op != Oadd
 	|| fn->tmp[inc->to.val].bid != b->id
 	|| !req(inc->arg[0], p->to) || !consteq(fn, inc->arg[1], 1)
 	|| fn->tmp[inc->to.val].nuse != 1
-	|| !test || (test->op != Ocmpw + Ciult && test->op != Ocmpw + Cislt)
+	|| !test || (test->op != cmp + Ciult && test->op != cmp + Cislt)
 	|| !req(test->arg[0], p->to)
 	|| fn->tmp[test->to.val].nuse != 1 || inloop(fn, test->arg[1], h, b))
 		return 0;
-	sign = test->op == Ocmpw + Cislt;
+	sign = test->op == cmp + Cislt;
 	t = &fn->tmp[p->to.val];
-	if (t->nuse != 3)
-		return 0;
 	ext = 0;
-	for (u=t->use; u<&t->use[t->nuse]; u++) {
-		if (u->type != UIns)
+	na = 0;
+	if (wide) {
+		/* A long counter is its own index: its other uses are one
+		 * scaling or up to MaxPtr address adds. */
+		if (t->nuse < 3 || t->nuse > 2 + MaxPtr)
 			return 0;
-		i = u->u.ins;
-		if (i == test || i == inc)
-			continue;
-		if ((i->op != Oextuw && !(sign && i->op == Oextsw))
-		|| i->cls != Kl || u->bid != b->id)
+		for (u=t->use; u<&t->use[t->nuse]; u++) {
+			if (u->type != UIns)
+				return 0;
+			i = u->u.ins;
+			if (i == test || i == inc)
+				continue;
+			if (u->bid != b->id)
+				return 0;
+			ua[na++] = i;
+		}
+	} else {
+		if (t->nuse != 3)
 			return 0;
-		ext = i;
+		for (u=t->use; u<&t->use[t->nuse]; u++) {
+			if (u->type != UIns)
+				return 0;
+			i = u->u.ins;
+			if (i == test || i == inc)
+				continue;
+			if ((i->op != Oextuw && !(sign && i->op == Oextsw))
+			|| i->cls != Kl || u->bid != b->id)
+				return 0;
+			ext = i;
+		}
+		if (!ext)
+			return 0;
 	}
-	if (!ext)
-		return 0;
 
 	stride = 1;
 	scale = 0;
-	t = &fn->tmp[ext->to.val];
-	if (t->nuse == 1 && t->use[0].type == UIns) {
+	t = &fn->tmp[wide ? p->to.val : ext->to.val];
+	if (wide && na == 1 && (ua[0]->op == Omul || ua[0]->op == Oshl)) {
+		i = ua[0];
+		if (i->cls != Kl || !req(i->arg[0], p->to)
+		|| !isconbits(fn, i->arg[1], &stride)
+		|| fn->con[i->arg[1].val].flt)
+			return 0;
+		if (i->op == Oshl) {
+			if (stride < 0 || stride > 32)
+				return 0;
+			stride = (int64_t)1 << stride;
+		}
+		scale = i;
+		t = &fn->tmp[i->to.val];
+		na = 0;
+	} else if (!wide && t->nuse == 1 && t->use[0].type == UIns) {
 		i = t->use[0].u.ins;
 		if (i->op == Omul || i->op == Oshl) {
 			if (t->use[0].bid != b->id || i->cls != Kl
@@ -671,16 +706,22 @@ ptrreduce(Fn *fn, Blk *h, Blk *b, Blk *pre, Phi **pp)
 	}
 	/* The first 2^32 positions must have distinct byte offsets, including
 	 * the terminating position. This even holds for a wrapping base. */
-	if (stride < 1 || stride > ((int64_t)1 << 32)
-	|| !t->nuse || t->nuse > sizeof addr / sizeof addr[0])
+	if (stride < 1 || stride > ((int64_t)1 << 32))
 		return 0;
-	off = scale ? scale->to : ext->to;
-	na = t->nuse;
-	for (j=0; j<na; j++) {
-		u = &t->use[j];
-		if (u->type != UIns || u->bid != b->id)
+	if (!wide || scale) {
+		if (!t->nuse || t->nuse > sizeof addr / sizeof addr[0])
 			return 0;
-		i = u->u.ins;
+		na = t->nuse;
+		for (j=0; j<na; j++) {
+			u = &t->use[j];
+			if (u->type != UIns || u->bid != b->id)
+				return 0;
+			ua[j] = u->u.ins;
+		}
+	}
+	off = scale ? scale->to : wide ? p->to : ext->to;
+	for (j=0; j<na; j++) {
+		i = ua[j];
 		if (i->op != Oadd || i->cls != Kl)
 			return 0;
 		base[j] = i->arg[req(i->arg[0], off)];
@@ -697,20 +738,37 @@ ptrreduce(Fn *fn, Blk *h, Blk *b, Blk *pre, Phi **pp)
 			return 0;
 	}
 
+	/* A long counter has no 32-bit bound, so the scaled end offset must
+	 * not wrap.  A constant bound is checked.  A variable bound needs a
+	 * stride of 1, where base + k and base + n agree modulo 2^64; larger
+	 * strides keep the counter. */
+	if (wide && stride > 1) {
+		if (isconbits(fn, test->arg[1], &bound)
+		&& !fn->con[test->arg[1].val].flt) {
+			if (sign && bound <= 0)
+				bound = 0;
+			if ((uint64_t)bound > (UINT64_C(1) << 62) / (uint64_t)stride)
+				return 0;
+		} else
+			return 0;
+	}
 	n = 0;
 	step = getcon(stride, fn);
 	if (sign && isconbits(fn, test->arg[1], &bound)
 	&& !fn->con[test->arg[1].val].flt) {
-		bound = (int32_t)bound;
-		limit = getcon(bound > 0 ? bound * stride : 0, fn);
+		if (!wide)
+			bound = (int32_t)bound;
+		limit = getcon(bound > 0 ? (int64_t)((uint64_t)bound * (uint64_t)stride) : 0, fn);
 	} else if (sign) {
-		limit = affineins(fn, code, &n, Oextsw, Kl, test->arg[1], R);
+		limit = wide ? test->arg[1]
+			: affineins(fn, code, &n, Oextsw, Kl, test->arg[1], R);
 		end = affineins(fn, code, &n, Osar, Kl, limit, getcon(63, fn));
 		end = affineins(fn, code, &n, Oand, Kl, limit, end);
 		limit = affineins(fn, code, &n, Osub, Kl, limit, end);
 		limit = affineins(fn, code, &n, Omul, Kl, limit, step);
 	} else {
-		limit = affineins(fn, code, &n, Oextuw, Kl, test->arg[1], R);
+		limit = wide ? test->arg[1]
+			: affineins(fn, code, &n, Oextuw, Kl, test->arg[1], R);
 		limit = affineins(fn, code, &n, Omul, Kl, limit, step);
 	}
 	end = affineins(fn, code, &n, Oadd, Kl, base[0], limit);
@@ -718,7 +776,8 @@ ptrreduce(Fn *fn, Blk *h, Blk *b, Blk *pre, Phi **pp)
 		.arg = {addr[0]->to, end}};
 	*pp = p->link;
 	*inc = (Ins){.op = Onop};
-	*ext = (Ins){.op = Onop};
+	if (ext)
+		*ext = (Ins){.op = Onop};
 	if (scale)
 		*scale = (Ins){.op = Onop};
 	for (j=0; j<na; j++) {
@@ -1345,5 +1404,98 @@ lrowreduce(Fn *fn)
 			ssacheck(fn);
 			changed = 1;
 		}
+	return changed;
+}
+
+/* Post-increment: *d++ and *s++ step the pointer before the access that
+ * reads the old value, and the allocator then copies the old pointer.
+ * Move a constant step of a loop-carried pointer after the last use of
+ * its operand in the block, so that the step updates the register in
+ * place and the accesses sit at displacement 0.  Only a step that
+ * nothing but a phi reads moves. */
+/* An instruction that the later passes expect next to its neighbours. */
+static int
+isbarrier(Ins *i)
+{
+	int o;
+
+	o = i->op;
+	return isarg(o) || isargbh(o) || isparbh(o) || iscallop(o) || isalloc(o)
+		|| o == Oblit0 || o == Oblit1 || o == Ovastart || o == Ovaarg
+		|| o == Opar || o == Oparc || o == Opare || o == Oswap
+		|| o == Osalloc;
+}
+
+static int
+isstep(Ins *i)
+{
+	return (i->op == Oadd || i->op == Osub) && i->cls == Kl
+		&& rtype(i->arg[0]) == RTmp && rtype(i->arg[1]) == RCon;
+}
+
+int
+lsinkstep(Fn *fn)
+{
+	Blk *b;
+	Ins *i, *j, *last, *stop, tmp;
+	Tmp *t;
+	Use *u;
+	uint k;
+	int changed, late, kk, cc;
+
+	changed = 0;
+	for (b=fn->start; b; b=b->link) {
+		for (k=0; k<b->nins; k++) {
+			i = &b->ins[k];
+			if (!isstep(i) || i->arg[0].val < Tmp0 || rtype(i->to) != RTmp)
+				continue;
+			t = &fn->tmp[i->to.val];
+			if (!t->nuse)
+				continue;
+			for (u=t->use; u<&t->use[t->nuse]; u++)
+				if (u->type != UPhi)
+					break;
+			if (u != &t->use[t->nuse])
+				continue;
+			last = 0;
+			stop = &b->ins[b->nins];
+			for (j=i+1; j<&b->ins[b->nins]; j++)
+				if (isbarrier(j)
+				/* The exit test of the block reads the old pointer:
+				 * a step below it would make the allocator update the
+				 * pointer in place and cost the fused branch. */
+				|| (b->jmp.type == Jjnz && req(j->to, b->jmp.arg)
+				    && iscmp(j->op, &kk, &cc)
+				    && (req(j->arg[0], i->arg[0]) || req(j->arg[1], i->arg[0])))) {
+					stop = j;
+					break;
+				}
+			/* Other steps of the same operand stay where they are:
+			 * two steps that pass each other would swap forever. */
+			late = 0;
+			for (j=i+1; j<&b->ins[b->nins]; j++)
+				if (!isstep(j)
+				&& (req(j->arg[0], i->arg[0]) || req(j->arg[1], i->arg[0]))) {
+					if (j >= stop)
+						late = 1;
+					else
+						last = j;
+				}
+			/* Never sink into or across a call group, a blit pair or
+			 * another run of instructions that must stay together. */
+			if (late)
+				continue;
+			if (!last || (b->jmp.type != Jret0 && req(b->jmp.arg, i->arg[0])))
+				continue;
+			tmp = *i;
+			for (j=i; j<last; j++)
+				*j = *(j+1);
+			*last = tmp;
+			changed = 1;
+			k--;
+		}
+	}
+	if (changed)
+		filluse(fn);
 	return changed;
 }
