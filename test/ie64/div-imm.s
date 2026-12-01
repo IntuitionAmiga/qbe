@@ -4,7 +4,8 @@
 .align 16
 dv:
 	move.l r1, r1
-	divu.l r1, r1, #10
+	mulu.q r1, r1, #3435973837
+	lsr.q r1, r1, #35
 	rts
 .size dv,.-dv
 .section .text,"ax"

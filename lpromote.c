@@ -767,16 +767,18 @@ lreduce(Fn *fn)
  * each extsw of the counter a copy and moves the extension of the bound
  * out of the loop.
  *
- * -fwiden-ub also widens the other loops, and turns an extsw of an add,
- * subtract or multiply that only reads the counter, invariants and
- * constants into the same operation on longs.  Both assume that signed
- * overflow cannot happen.  The IL does not say whether an add is a signed
- * int add or an unsigned add that a cast turns into an int, so this is off
- * by default: (int)((unsigned)i + 0x7fffffffu) wraps and has a defined
- * value. */
+ * By default (-fwiden-ub; -fno-widen-ub ignores the marks) the pass also
+ * trusts the no-wrap mark (MNoWrap).  The front end marks only the signed
+ * C int add, subtract and multiply, whose overflow C leaves undefined.
+ * A counter whose step is marked is widened for any test, and an extsw of
+ * a chain of marked operations that read only the counter, invariants and
+ * constants becomes the same chain on longs.  Unmarked operations, such as
+ * (int)((unsigned)i + 0x7fffffffu), keep their wrap-around.  A pass that
+ * rewrites or merges operations must clear the mark when the result is no
+ * longer the original signed operation (see assoccon in gvn.c). */
 enum { MaxWide = 3, MaxWideIns = 8 };
 
-int ie64_widenub;
+int ie64_widenub = 1;
 
 /* Does the test keep the counter inside the range of an int without
  * assuming that signed arithmetic does not overflow? */
@@ -827,6 +829,7 @@ wfree(Fn *fn, Blk *h, Blk *b, Ref r, Ref old, int depth)
 		return 1;
 	d = defins(fn, r);
 	if (!depth || !d || d->cls != Kw || wuses(fn, r) != 1
+	|| d->mtype != MNoWrap
 	|| (d->op != Oadd && d->op != Osub && d->op != Omul))
 		return 0;
 	return wfree(fn, h, b, d->arg[0], old, depth-1)
@@ -870,6 +873,7 @@ wreads(Fn *fn, Ref r, Ref old, int depth)
 		return 1;
 	d = defins(fn, r);
 	if (!depth || !d || rtype(r) != RTmp || wuses(fn, r) != 1
+	|| d->mtype != MNoWrap
 	|| (d->op != Oadd && d->op != Osub && d->op != Omul))
 		return 0;
 	return wreads(fn, d->arg[0], old, depth-1) || wreads(fn, d->arg[1], old, depth-1);
@@ -891,6 +895,7 @@ widenext(Fn *fn, Blk *blk, Blk *h, Blk *b, Ref old, Ref q, Ins *pre, uint *np)
 			? defins(fn, i->arg[0]) : 0;
 		if (x && x->cls == Kw && wuses(fn, i->arg[0]) == 1
 		&& fn->tmp[i->arg[0].val].bid == blk->id
+		&& x->mtype == MNoWrap
 		&& (x->op == Oadd || x->op == Osub || x->op == Omul)
 		&& wreads(fn, i->arg[0], old, MaxWide)
 		&& wfree(fn, h, b, i->arg[0], old, MaxWide)) {
@@ -938,7 +943,8 @@ widen1(Fn *fn, Blk *h, Blk *b, Blk *pre, Phi *p)
 	|| !req(test->arg[0], p->to) || inloop(fn, test->arg[1], h, b)
 	|| (c > 0) != (test->op == Ocmpw + Cisle || test->op == Ocmpw + Cislt))
 		return 0;
-	if (!ie64_widenub && !widenproved(fn, test->op, c, test->arg[1]))
+	if (!widenproved(fn, test->op, c, test->arg[1])
+	&& !(ie64_widenub && inc->mtype == MNoWrap))
 		return 0;
 	/* The other uses of the counter read a word copy of the long one. */
 	old = p->to;

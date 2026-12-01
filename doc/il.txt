@@ -771,6 +771,18 @@ towards zero.
     a byte-range proof because a store can change the effective type of
     allocated memory.
 
+  * No-wrap annotation.
+
+    A word `add`, `sub` or `mul` may end in `#!3`. The producer says that
+    the operation is a signed C int operation, so that its overflow cannot
+    happen in a program with defined behaviour. Unmarked operations wrap.
+    A producer must not mark unsigned operations or casts of them.
+    A pass that combines or rewrites a marked operation drops the mark.
+
+    The IE64 target uses the mark, unless `-fno-widen-ub` is given, to
+    keep a loop counter in a 64-bit register and to turn a sign extension
+    of a marked expression into long arithmetic. Other targets ignore it.
+
   * Blits.
 
       * `blit` -- `(m,m,w)`

@@ -40,11 +40,20 @@ do
 	fi
 done
 
-# Loops that need the assumption that signed int arithmetic does not overflow.
-printf '%-45s' "loop-widen.ssa (-fwiden-ub)..."
-"$bin" -t ie64 -O2 -fno-inline -fwiden-ub -o "$tmp" test/ie64/loop-widen.ssa
-diff -u test/ie64/loop-widen.ub.s "$tmp"
-echo "[ok]"
+# Signed int counters and division by constants.  The .nowiden.s goldens
+# ignore the no-wrap marks, div-magic.all.s converts every w division and
+# remainder, div-magic.off.s none.
+for spec in loop-widen:-fno-widen-ub:nowiden widen-wrap:-fno-widen-ub:nowiden widen-assoc:-fno-widen-ub:nowiden div-magic:-fmagic-div:all div-magic:-fno-magic-div:off
+do
+	name=${spec%%:*}
+	rest=${spec#*:}
+	flag=${rest%%:*}
+	suffix=${rest#*:}
+	printf '%-45s' "$name.ssa ($flag)..."
+	"$bin" -t ie64 -O2 -fno-inline "$flag" -o "$tmp" test/ie64/$name.ssa
+	diff -u test/ie64/$name.$suffix.s "$tmp"
+	echo "[ok]"
+done
 
 printf '%-45s' "copy-forward.ssa (-O2)..."
 "$bin" -t ie64 -O2 -fno-inline -o "$tmp" test/ie64/copy-forward.ssa

@@ -1,0 +1,652 @@
+export
+function l $sq0(l %.1) {
+@start.1
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.2
+	%.3 =w loadw %.2
+	%.4 =w div %.3, 1
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sr0(l %.1) {
+@start.3
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.4
+	%.3 =w loadw %.2
+	%.4 =w rem %.3, 1
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sq1(l %.1) {
+@start.5
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.6
+	%.3 =w loadw %.2
+	%.4 =w neg 1
+	%.5 =w div %.3, %.4
+	%.6 =l extsw %.5
+	ret %.6
+}
+export
+function l $sr1(l %.1) {
+@start.7
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.8
+	%.3 =w loadw %.2
+	%.4 =w neg 1
+	%.5 =w rem %.3, %.4
+	%.6 =l extsw %.5
+	ret %.6
+}
+export
+function l $sq2(l %.1) {
+@start.9
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.10
+	%.3 =w loadw %.2
+	%.4 =w div %.3, 2
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sr2(l %.1) {
+@start.11
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.12
+	%.3 =w loadw %.2
+	%.4 =w rem %.3, 2
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sq3(l %.1) {
+@start.13
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.14
+	%.3 =w loadw %.2
+	%.4 =w div %.3, 3
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sr3(l %.1) {
+@start.15
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.16
+	%.3 =w loadw %.2
+	%.4 =w rem %.3, 3
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sq4(l %.1) {
+@start.17
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.18
+	%.3 =w loadw %.2
+	%.4 =w div %.3, 7
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sr4(l %.1) {
+@start.19
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.20
+	%.3 =w loadw %.2
+	%.4 =w rem %.3, 7
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sq5(l %.1) {
+@start.21
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.22
+	%.3 =w loadw %.2
+	%.4 =w div %.3, 10
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sr5(l %.1) {
+@start.23
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.24
+	%.3 =w loadw %.2
+	%.4 =w rem %.3, 10
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sq6(l %.1) {
+@start.25
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.26
+	%.3 =w loadw %.2
+	%.4 =w div %.3, 100
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sr6(l %.1) {
+@start.27
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.28
+	%.3 =w loadw %.2
+	%.4 =w rem %.3, 100
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sq7(l %.1) {
+@start.29
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.30
+	%.3 =w loadw %.2
+	%.4 =w div %.3, 1000
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sr7(l %.1) {
+@start.31
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.32
+	%.3 =w loadw %.2
+	%.4 =w rem %.3, 1000
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sq8(l %.1) {
+@start.33
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.34
+	%.3 =w loadw %.2
+	%.4 =w div %.3, 641
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sr8(l %.1) {
+@start.35
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.36
+	%.3 =w loadw %.2
+	%.4 =w rem %.3, 641
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sq9(l %.1) {
+@start.37
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.38
+	%.3 =w loadw %.2
+	%.4 =w div %.3, 65537
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sr9(l %.1) {
+@start.39
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.40
+	%.3 =w loadw %.2
+	%.4 =w rem %.3, 65537
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sq10(l %.1) {
+@start.41
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.42
+	%.3 =w loadw %.2
+	%.4 =w div %.3, 1073741824
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sr10(l %.1) {
+@start.43
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.44
+	%.3 =w loadw %.2
+	%.4 =w rem %.3, 1073741824
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sq11(l %.1) {
+@start.45
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.46
+	%.3 =w loadw %.2
+	%.4 =w div %.3, 2147483647
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sr11(l %.1) {
+@start.47
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.48
+	%.3 =w loadw %.2
+	%.4 =w rem %.3, 2147483647
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $sq12(l %.1) {
+@start.49
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.50
+	%.3 =w loadw %.2
+	%.4 =w neg 3
+	%.5 =w div %.3, %.4
+	%.6 =l extsw %.5
+	ret %.6
+}
+export
+function l $sr12(l %.1) {
+@start.51
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.52
+	%.3 =w loadw %.2
+	%.4 =w neg 3
+	%.5 =w rem %.3, %.4
+	%.6 =l extsw %.5
+	ret %.6
+}
+export
+function l $sq13(l %.1) {
+@start.53
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.54
+	%.3 =w loadw %.2
+	%.4 =w neg 7
+	%.5 =w div %.3, %.4
+	%.6 =l extsw %.5
+	ret %.6
+}
+export
+function l $sr13(l %.1) {
+@start.55
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.56
+	%.3 =w loadw %.2
+	%.4 =w neg 7
+	%.5 =w rem %.3, %.4
+	%.6 =l extsw %.5
+	ret %.6
+}
+export
+function l $sq14(l %.1) {
+@start.57
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.58
+	%.3 =w loadw %.2
+	%.4 =w neg 1024
+	%.5 =w div %.3, %.4
+	%.6 =l extsw %.5
+	ret %.6
+}
+export
+function l $sr14(l %.1) {
+@start.59
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.60
+	%.3 =w loadw %.2
+	%.4 =w neg 1024
+	%.5 =w rem %.3, %.4
+	%.6 =l extsw %.5
+	ret %.6
+}
+export
+function l $sq15(l %.1) {
+@start.61
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.62
+	%.3 =w loadw %.2
+	%.4 =w neg 2147483647
+	%.5 =w div %.3, %.4
+	%.6 =l extsw %.5
+	ret %.6
+}
+export
+function l $sr15(l %.1) {
+@start.63
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.64
+	%.3 =w loadw %.2
+	%.4 =w neg 2147483647
+	%.5 =w rem %.3, %.4
+	%.6 =l extsw %.5
+	ret %.6
+}
+export
+function l $sq16(l %.1) {
+@start.65
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.66
+	%.3 =w loadw %.2
+	%.4 =w neg 2147483647
+	%.5 =w sub %.4, 1 #!3
+	%.6 =w div %.3, %.5
+	%.7 =l extsw %.6
+	ret %.7
+}
+export
+function l $sr16(l %.1) {
+@start.67
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.68
+	%.3 =w loadw %.2
+	%.4 =w neg 2147483647
+	%.5 =w sub %.4, 1 #!3
+	%.6 =w rem %.3, %.5
+	%.7 =l extsw %.6
+	ret %.7
+}
+export
+function l $uq0(l %.1) {
+@start.69
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.70
+	%.3 =w loadw %.2
+	%.4 =w udiv %.3, 1
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $ur0(l %.1) {
+@start.71
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.72
+	%.3 =w loadw %.2
+	%.4 =w urem %.3, 1
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $uq1(l %.1) {
+@start.73
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.74
+	%.3 =w loadw %.2
+	%.4 =w udiv %.3, 2
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $ur1(l %.1) {
+@start.75
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.76
+	%.3 =w loadw %.2
+	%.4 =w urem %.3, 2
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $uq2(l %.1) {
+@start.77
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.78
+	%.3 =w loadw %.2
+	%.4 =w udiv %.3, 3
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $ur2(l %.1) {
+@start.79
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.80
+	%.3 =w loadw %.2
+	%.4 =w urem %.3, 3
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $uq3(l %.1) {
+@start.81
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.82
+	%.3 =w loadw %.2
+	%.4 =w udiv %.3, 7
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $ur3(l %.1) {
+@start.83
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.84
+	%.3 =w loadw %.2
+	%.4 =w urem %.3, 7
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $uq4(l %.1) {
+@start.85
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.86
+	%.3 =w loadw %.2
+	%.4 =w udiv %.3, 10
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $ur4(l %.1) {
+@start.87
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.88
+	%.3 =w loadw %.2
+	%.4 =w urem %.3, 10
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $uq5(l %.1) {
+@start.89
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.90
+	%.3 =w loadw %.2
+	%.4 =w udiv %.3, 100
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $ur5(l %.1) {
+@start.91
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.92
+	%.3 =w loadw %.2
+	%.4 =w urem %.3, 100
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $uq6(l %.1) {
+@start.93
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.94
+	%.3 =w loadw %.2
+	%.4 =w udiv %.3, 1000
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $ur6(l %.1) {
+@start.95
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.96
+	%.3 =w loadw %.2
+	%.4 =w urem %.3, 1000
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $uq7(l %.1) {
+@start.97
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.98
+	%.3 =w loadw %.2
+	%.4 =w udiv %.3, 641
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $ur7(l %.1) {
+@start.99
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.100
+	%.3 =w loadw %.2
+	%.4 =w urem %.3, 641
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $uq8(l %.1) {
+@start.101
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.102
+	%.3 =w loadw %.2
+	%.4 =w udiv %.3, 65537
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $ur8(l %.1) {
+@start.103
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.104
+	%.3 =w loadw %.2
+	%.4 =w urem %.3, 65537
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $uq9(l %.1) {
+@start.105
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.106
+	%.3 =w loadw %.2
+	%.4 =w udiv %.3, 2147483648
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $ur9(l %.1) {
+@start.107
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.108
+	%.3 =w loadw %.2
+	%.4 =w urem %.3, 2147483648
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $uq10(l %.1) {
+@start.109
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.110
+	%.3 =w loadw %.2
+	%.4 =w udiv %.3, 4294967295
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $ur10(l %.1) {
+@start.111
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.112
+	%.3 =w loadw %.2
+	%.4 =w urem %.3, 4294967295
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $lq(l %.1) {
+@start.113
+	%.2 =l alloc8 8
+	storel %.1, %.2
+@body.114
+	%.3 =l loadl %.2
+	%.4 =l extsw 10
+	%.5 =l div %.3, %.4
+	ret %.5
+}
+export
+function l $ulq(l %.1) {
+@start.115
+	%.2 =l alloc8 8
+	storel %.1, %.2
+@body.116
+	%.3 =l loadl %.2
+	%.4 =l extuw 10
+	%.5 =l udiv %.3, %.4
+	ret %.5
+}

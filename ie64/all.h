@@ -29,9 +29,11 @@ extern int ie64_rsave[];
 /* Set by -mbranch-imm: compare-and-branch with a 16-bit immediate. */
 extern int ie64_branch_imm;
 extern int ie64_signed_loads;
-/* Set by -fmagic-div: unsigned division by a constant as multiply and shift. */
+/* 0: -fno-magic-div; 1: default, quotients by a multiply; 2: -fmagic-div, every
+ * w division and remainder by a constant. */
 extern int ie64_magicdiv;
-/* Set by -fwiden-ub: assume that signed int arithmetic does not overflow. */
+/* 1 by default; -fno-widen-ub sets 0: ignore the no-wrap marks of signed int
+ * add, subtract and multiply. */
 extern int ie64_widenub;
 int ie64_brimm(int, int, int64_t, char **, int64_t *);
 bits ie64_retregs(Ref, int[2]);

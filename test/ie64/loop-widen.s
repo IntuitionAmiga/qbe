@@ -129,15 +129,15 @@ dot:
 .align 16
 dn:
 	sext.l r3, r2
+	sub.q r4, r3, #1
+	lsl.q r4, r4, #2
+	add.q r4, r1, r4
 	moveq r6, #0
 	ble r3, r0, .L29
 .L28:
-	sub.l r4, r3, #1
-	sext.l r4, r4
-	lsl.q r4, r4, #2
-	add.q r5, r1, r4
-	store.l r6, (r5)
+	store.l r6, (r4)
 	sub.q r3, r3, #1
+	sub.q r4, r4, #4
 	bgt r3, r0, .L28
 .L29:
 	rts
@@ -147,20 +147,15 @@ dn:
 .type le,@function
 .align 16
 le:
+	sext.l r4, r2
 	moveq r3, #0
-	sext.l r4, r3
-	sext.l r5, r2
 	moveq r6, #1
-	bgt r4, r5, .L34
+	bgt r3, r4, .L34
 .L33:
-	sext.l r4, r3
-	lsl.q r4, r4, #2
-	add.q r5, r1, r4
-	store.l r6, (r5)
-	add.l r3, r3, #1
-	sext.l r4, r3
-	sext.l r5, r2
-	ble r4, r5, .L33
+	store.l r6, (r1)
+	add.q r3, r3, #1
+	add.q r1, r1, #4
+	ble r3, r4, .L33
 .L34:
 	rts
 .size le,.-le
@@ -170,20 +165,18 @@ le:
 .align 16
 from1:
 	sext.l r5, r2
-	add.q r4, r1, #4
-	moveq r3, #1
-	bge r3, r5, .L39
+	moveq r4, #1
+	move.q r3, r1
+	bge r4, r5, .L39
 .L38:
-	sub.l r6, r3, #1
-	sext.l r6, r6
-	lsl.q r6, r6, #2
-	add.q r6, r1, r6
-	load.l r6, (r6)
+	load.l r6, (r3)
 	add.l r6, r6, #1
-	store.l r6, (r4)
-	add.q r3, r3, #1
-	add.q r4, r4, #4
-	blt r3, r5, .L38
+	lsl.q r7, r4, #2
+	add.q r7, r1, r7
+	store.l r6, (r7)
+	add.q r4, r4, #1
+	add.q r3, r3, #4
+	blt r4, r5, .L38
 .L39:
 	rts
 .size from1,.-from1
@@ -192,20 +185,15 @@ from1:
 .type st2,@function
 .align 16
 st2:
+	sext.l r4, r2
 	moveq r3, #0
-	sext.l r4, r3
-	sext.l r5, r2
 	moveq r6, #1
-	bge r4, r5, .L44
+	bge r3, r4, .L44
 .L43:
-	sext.l r4, r3
-	lsl.q r4, r4, #2
-	add.q r5, r1, r4
-	store.l r6, (r5)
-	add.l r3, r3, #2
-	sext.l r4, r3
-	sext.l r5, r2
-	blt r4, r5, .L43
+	store.l r6, (r1)
+	add.q r3, r3, #2
+	add.q r1, r1, #8
+	blt r3, r4, .L43
 .L44:
 	rts
 .size st2,.-st2
@@ -251,19 +239,19 @@ mat:
 	moveq r7, #0
 	sext.l r4, r7
 	sext.l r5, r2
-	moveq r10, #0
+	moveq r9, #0
 	bge r4, r5, .L63
 .L58:
-	mulu.l r5, r3, r7
+	mulu.l r4, r3, r7
+	sext.l r4, r4
+	lsl.q r4, r4, #2
+	add.q r5, r1, r4
 	moveq r4, #0
 	bge r4, r6, .L62
 .L61:
-	add.l r8, r5, r4
-	sext.l r8, r8
-	lsl.q r8, r8, #2
-	add.q r9, r1, r8
-	store.l r10, (r9)
+	store.l r9, (r5)
 	add.q r4, r4, #1
+	add.q r5, r5, #4
 	blt r4, r6, .L61
 .L62:
 	add.l r7, r7, #1

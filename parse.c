@@ -817,6 +817,9 @@ parseline(PState ps)
 			mt = MShort;
 		else if (tokval.num == MInt && (op == Oloadsw || op == Oloaduw || op == Ostorew))
 			mt = MInt;
+		else if (tokval.num == MNoWrap && k == Kw
+		&& (op == Oadd || op == Osub || op == Omul))
+			mt = MNoWrap;
 		else
 			err("invalid C memory type annotation");
 	}

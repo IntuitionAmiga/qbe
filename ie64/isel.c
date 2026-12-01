@@ -584,26 +584,155 @@ cmp3(Ins *i, Fn *fn)
 	*a = *b = (Ins){.op = Onop};
 }
 
-/* Multiplier and shift for x / d on a 32-bit unsigned x: x * mul >> shift
- * with mul below 2^32, so the product fits in 64 bits. */
+/* Multiplier and shift for x / d on a 32-bit x: floor(x * m / 2^s).  The
+ * multiplier is below 2^33.  A signed x is in [-2^31, 2^31), where the
+ * error must stay below 2^(s-31); an unsigned one is below 2^32. */
 static int
-magicdiv(int64_t d, uint64_t *mul, int *shift)
+magicdiv(uint64_t d, int sign, uint64_t *mul, int *shift)
 {
 	uint64_t m, e;
 	int s;
 
-	if (d < 3 || d > INT32_MAX || (d & (d - 1)) == 0)
-		return 0;
 	for (s=32; s<=62; s++) {
 		m = ((UINT64_C(1) << s) + d - 1) / d;
+		if (m >= UINT64_C(1) << 33)
+			return 0;
 		e = m * d - (UINT64_C(1) << s);
-		if (m <= UINT32_MAX && e <= UINT64_C(1) << (s - 32)) {
+		if (sign ? e < UINT64_C(1) << (s - 31) : e <= UINT64_C(1) << (s - 32)) {
 			*mul = m;
 			*shift = s;
 			return 1;
 		}
 	}
 	return 0;
+}
+
+/* One step of a division sequence, built forward and emitted backwards. */
+typedef struct Mstep Mstep;
+struct Mstep {
+	int op, cls;
+	Ref to, a0, a1;
+};
+
+static Ref
+mstep(Fn *fn, Mstep *v, int *n, int op, int cls, Ref a0, Ref a1)
+{
+	Ref t;
+
+	t = newtmp("magic", cls, fn);
+	v[(*n)++] = (Mstep){op, cls, t, a0, a1};
+	return t;
+}
+
+/* Emit a w division or remainder by a constant as a multiply and shifts,
+ * or return 0.  Operands are exact: a signed dividend is sign-extended to
+ * 64 bits, an unsigned one zero-extended.  A multiplier of 33 bits is
+ * split into 2^32 and the rest, so that no product leaves 64 bits. */
+static int
+magicw(Fn *fn, Ins *i)
+{
+	Mstep v[12];
+	Con *c;
+	Ref x, x1, t, u, w, y, q;
+	uint64_t m, ad;
+	int64_t sd;
+	int n, j, s, k, sign, rem, neg, wide, pow2;
+#define K(n) getcon((n), fn)
+
+	if (i->op != Odiv && i->op != Orem && i->op != Oudiv && i->op != Ourem)
+		return 0;
+	sign = i->op == Odiv || i->op == Orem;
+	rem = i->op == Orem || i->op == Ourem;
+	if (i->cls != Kw || rtype(i->arg[1]) != RCon || rtype(i->arg[0]) == RCon
+	|| (c = &fn->con[i->arg[1].val])->type != CBits || c->flt)
+		return 0;
+	x = i->arg[0];
+	sd = sign ? (int64_t)(int32_t)c->bits.i : (int64_t)(uint32_t)c->bits.i;
+	neg = sd < 0;
+	ad = neg ? -(uint64_t)sd : (uint64_t)sd;
+	if (ad < 2 || ad > INT32_MAX)
+		return 0;
+	pow2 = (ad & (ad - 1)) == 0;
+	k = 0;
+	if (pow2)
+		while ((UINT64_C(1) << k) != ad)
+			k++;
+	wide = 0;
+	m = 0;
+	s = 0;
+	if (!pow2) {
+		if (!magicdiv(ad, sign, &m, &s))
+			return 0;
+		wide = m >= UINT64_C(1) << 32;
+	}
+	/* Level 1 (the default) takes only the unsigned quotients that measured
+	 * faster on the JIT host: a multiply and one or two shifts. The
+	 * rest, with -fmagic-div, costs more guest instructions and is
+	 * faster only where the host divide is slow. */
+	if (ie64_magicdiv < 2 && (rem || sign || pow2 || wide))
+		return 0;
+	n = 0;
+	if (rem && pow2 && !sign) {
+		emit(Oand, Kw, i->to, x, K(ad - 1));
+		return 1;
+	}
+	x1 = mstep(fn, v, &n, sign ? Oextsw : Oextuw, Kl, x, R);
+	if (rem && pow2) {
+		/* ((x + bias) & (d-1)) - bias, with bias = (x >> 63) >>> (64-k) */
+		t = mstep(fn, v, &n, Osar, Kl, x1, K(63));
+		u = mstep(fn, v, &n, Oshr, Kl, t, K(64 - k));
+		w = mstep(fn, v, &n, Oadd, Kl, x1, u);
+		y = mstep(fn, v, &n, Oand, Kl, w, K(ad - 1));
+		v[n++] = (Mstep){Osub, Kw, i->to, y, u};
+		goto Emit;
+	}
+	/* The quotient of |d|. */
+	if (!sign) {
+		if (pow2)
+			q = mstep(fn, v, &n, Oshr, Kl, x1, K(k));
+		else if (!wide) {
+			t = mstep(fn, v, &n, Omul, Kl, x1, K(m));
+			q = mstep(fn, v, &n, Oshr, Kl, t, K(s));
+		} else {
+			t = mstep(fn, v, &n, Omul, Kl, x1, K(m - (UINT64_C(1) << 32)));
+			u = mstep(fn, v, &n, Oshr, Kl, t, K(1));
+			w = mstep(fn, v, &n, Oshl, Kl, x1, K(31));
+			y = mstep(fn, v, &n, Oadd, Kl, u, w);
+			q = mstep(fn, v, &n, Oshr, Kl, y, K(s - 1));
+		}
+	} else if (pow2) {
+		t = mstep(fn, v, &n, Osar, Kl, x1, K(63));
+		u = mstep(fn, v, &n, Oshr, Kl, t, K(64 - k));
+		w = mstep(fn, v, &n, Oadd, Kl, x1, u);
+		q = mstep(fn, v, &n, Osar, Kl, w, K(k));
+	} else {
+		if (!wide) {
+			t = mstep(fn, v, &n, Omul, Kl, x1, K(m));
+			y = mstep(fn, v, &n, Osar, Kl, t, K(s));
+		} else {
+			t = mstep(fn, v, &n, Omul, Kl, x1, K(m - (UINT64_C(1) << 32)));
+			u = mstep(fn, v, &n, Osar, Kl, t, K(1));
+			w = mstep(fn, v, &n, Oshl, Kl, x1, K(31));
+			y = mstep(fn, v, &n, Oadd, Kl, u, w);
+			y = mstep(fn, v, &n, Osar, Kl, y, K(s - 1));
+		}
+		u = mstep(fn, v, &n, Oshr, Kl, x1, K(63));
+		q = mstep(fn, v, &n, Oadd, Kw, y, u);
+	}
+	if (neg)
+		q = mstep(fn, v, &n, Oneg, Kw, q, R);
+	if (rem) {
+		t = mstep(fn, v, &n, Omul, Kw, q, K((uint32_t)sd));
+		v[n++] = (Mstep){Osub, Kw, i->to, x, t};
+	} else {
+		/* Name the quotient as the result of the original instruction. */
+		v[n-1].to = i->to;
+	}
+Emit:
+	for (j=n-1; j>=0; j--)
+		emit(v[j].op, v[j].cls, v[j].to, v[j].a0, v[j].a1);
+#undef K
+	return 1;
 }
 
 static int
@@ -755,8 +884,7 @@ ie64_isel(Fn *fn)
 	int64_t n;
 	Slotmemo memo;
 	uint pa, edge;
-	int a, ck, cc, immarg, pn, npend, pendsign, mshift;
-	uint64_t mmul;
+	int a, ck, cc, immarg, pn, npend, pendsign;
 	Cmparg pend[2];
 	Con *c;
 
@@ -967,32 +1095,10 @@ ie64_isel(Fn *fn)
 					emit(Ocopy, Kd, x, i->arg[0], R);
 				continue;
 			}
-			/* -fmagic-div: unsigned division and remainder by a constant
-			 * as a multiply and a shift.  It costs one more guest
-			 * instruction than DIVU or MOD with an immediate, so it is
-			 * off by default. */
-			if (ie64_magicdiv && i->cls == Kw
-			&& (i->op == Oudiv || i->op == Ourem)
-			&& rtype(i->arg[1]) == RCon
-			&& (c = &fn->con[i->arg[1].val])->type == CBits && !c->flt
-			&& magicdiv(c->bits.i, &mmul, &mshift)) {
-				Ref t1 = newtmp("magic", Kl, fn);
-				Ref t2 = newtmp("magic", Kl, fn);
-				Ref t3 = newtmp("magic", Kl, fn);
-
-				if (i->op == Oudiv) {
-					emit(Oshr, Kl, i->to, t2, getcon(mshift, fn));
-				} else {
-					Ref t4 = newtmp("magic", Kl, fn);
-
-					emit(Osub, Kw, i->to, i->arg[0], t4);
-					emit(Omul, Kl, t4, t3, i->arg[1]);
-					emit(Oshr, Kl, t3, t2, getcon(mshift, fn));
-				}
-				emit(Omul, Kl, t2, t1, getcon(mmul, fn));
-				emit(Oextuw, Kl, t1, i->arg[0], R);
+			/* -fmagic-div: division and remainder of a w value by a
+			 * constant as a multiply and shifts. */
+			if (ie64_magicdiv && optlevel >= 2 && magicw(fn, i))
 				continue;
-			}
 			/* Several w operations read more than the low 32 bits of a
 			 * register: the 32-bit shift right and unsigned division
 			 * take the register as it is, DIVS and the integer to

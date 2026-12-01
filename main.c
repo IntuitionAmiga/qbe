@@ -225,6 +225,7 @@ funcdo(Fn *fn)
 static Fn **fnq;
 static int nfnq, capfnq;
 static int inlining, noinline, nosinkfuse;
+static char *ie64only;  /* an IE64-only -f option that was given */
 extern int ie64_branch_imm;
 extern int ie64_signed_loads;
 extern int ie64_magicdiv;
@@ -307,11 +308,23 @@ main(int ac, char *av[])
 				break;
 			}
 			if (strcmp(optarg, "widen-ub") == 0) {
+				ie64only = optarg;
 				ie64_widenub = 1;
 				break;
 			}
+			if (strcmp(optarg, "no-widen-ub") == 0) {
+				ie64only = optarg;
+				ie64_widenub = 0;
+				break;
+			}
 			if (strcmp(optarg, "magic-div") == 0) {
-				ie64_magicdiv = 1;
+				ie64only = optarg;
+				ie64_magicdiv = 2;
+				break;
+			}
+			if (strcmp(optarg, "no-magic-div") == 0) {
+				ie64only = optarg;
+				ie64_magicdiv = 0;
 				break;
 			}
 			if (strcmp(optarg, "no-sink-fuse") == 0) {
@@ -392,8 +405,10 @@ main(int ac, char *av[])
 			fprintf(hf, "\t%-11s dump debug information\n", "-d <flags>");
 			fprintf(hf, "\t%-11s do not inline functions (ie64, -O2 and up)\n", "-fno-inline");
 			fprintf(hf, "\t%-11s keep loop accumulators in registers when other accesses are disjoint\n", "-fstrict-aliasing");
-			fprintf(hf, "\t%-11s assume that signed int arithmetic in loops does not overflow; wrong for code that relies on wrap-around, off by default and not passed by the ie64-cproc driver (ie64)\n", "-fwiden-ub");
-			fprintf(hf, "\t%-11s unsigned division and remainder by a constant as multiply and shift; costs more guest instructions, off by default and not passed by the ie64-cproc driver (ie64)\n", "-fmagic-div");
+			fprintf(hf, "\t%-11s widen loop counters and fold extensions across signed int add, subtract and multiply that the front end marked as not wrapping (ie64, default)\n", "-fwiden-ub");
+			fprintf(hf, "\t%-11s do not use the no-wrap marks (ie64)\n", "-fno-widen-ub");
+			fprintf(hf, "\t%-11s w division and remainder by any constant as multiply and shifts; costs guest instructions, faster only where the host divide is slow (ie64)\n", "-fmagic-div");
+			fprintf(hf, "\t%-11s no multiply for division by a constant; the default uses one for unsigned quotients with a short sequence (ie64)\n", "-fno-magic-div");
 			fprintf(hf, "\t%-11s do not copy shared compares and addresses to their uses (ie64)\n", "-fno-sink-fuse");
 			fprintf(hf, "\t%-11s lay out blocks by an execution profile (ie64)\n", "-fprofile-use=FILE");
 			fprintf(hf, "\t%-11s compare-and-branch with an immediate (ie64, needs engine support)\n", "-mbranch-imm");
@@ -404,8 +419,8 @@ main(int ac, char *av[])
 		fprintf(stderr, "-mbranch-imm needs the ie64 target\n");
 		exit(1);
 	}
-	if ((ie64_magicdiv || ie64_widenub) && strcmp(T.name, "ie64") != 0) {
-		fprintf(stderr, "-fmagic-div and -fwiden-ub need the ie64 target\n");
+	if (ie64only && strcmp(T.name, "ie64") != 0) {
+		fprintf(stderr, "-f%s needs the ie64 target\n", ie64only);
 		exit(1);
 	}
 	if (ie64_signed_loads && strcmp(T.name, "ie64") != 0) {

@@ -249,7 +249,10 @@ struct Op {
 	uint pinned:1;    /* GCM pinned op? */
 };
 
-enum { MUnknown, MShort, MInt };
+/* The mtype field holds a C alias class on loads and stores, and MNoWrap on
+ * a word add, subtract or multiply that is a signed C int operation (its
+ * overflow is undefined; ie64 loop widening). All four values are in use. */
+enum { MUnknown, MShort, MInt, MNoWrap };
 
 #define isie64sincos(o) ((o) == Oie64fsincos || (o) == Oie64dsincos)
 #define isie64fmavalue(o) ((o) == Oie64fma || (o) == Oie64dfma)
@@ -260,7 +263,7 @@ enum { MUnknown, MShort, MInt };
 struct Ins {
 	uint op:27;
 	uint fpkeep:1; /* IE64 FPSR effect is live */
-	uint mtype:2;  /* C scalar alias class, consumed by loop promotion */
+	uint mtype:2;  /* C alias class or no-wrap mark; see the enum below */
 	uint cls:2;
 	Ref to;
 	Ref arg[3];  /* IE64 uses the third slot for the FMA input or cosine output. */

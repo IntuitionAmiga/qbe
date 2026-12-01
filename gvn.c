@@ -32,6 +32,7 @@ ieq(Ins *ia, Ins *ib)
 {
 	if (ia->op == ib->op)
 	if (ia->cls == ib->cls)
+	if (ia->mtype == ib->mtype)
 	if (req(ia->arg[0], ib->arg[0]))
 	if (req(ia->arg[1], ib->arg[1]))
 		return 1;
@@ -224,6 +225,10 @@ assoccon(Fn *fn, Blk *b, Ins *i1)
 		op = Osub;
 	}
 
+	/* The merged operation is no longer the signed C operation that
+	 * the mark described: the inner one may wrap, and the constant is
+	 * the sum of two. */
+	i1->mtype = MUnknown;
 	i1->op = op;
 	i1->arg[0] = i2->arg[0];
 	i1->arg[1] = newcon(&c, fn);
