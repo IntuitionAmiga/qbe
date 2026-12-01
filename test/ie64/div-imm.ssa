@@ -1,0 +1,69 @@
+export
+function l $dv(l %.1) {
+@start.1
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.2
+	%.3 =w loadw %.2
+	%.4 =w udiv %.3, 10
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $rm(l %.1) {
+@start.3
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.4
+	%.3 =w loadw %.2
+	%.4 =w urem %.3, 10
+	%.5 =l extuw %.4
+	ret %.5
+}
+export
+function l $sdv(l %.1) {
+@start.5
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.6
+	%.3 =w loadw %.2
+	%.4 =w div %.3, 10
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $srm(l %.1) {
+@start.7
+	%.2 =l alloc4 4
+	storew %.1, %.2
+@body.8
+	%.3 =w loadw %.2
+	%.4 =w rem %.3, 10
+	%.5 =l extsw %.4
+	ret %.5
+}
+export
+function l $ldv(l %.1) {
+@start.9
+	%.2 =l alloc8 8
+	storel %.1, %.2
+@body.10
+	%.3 =l loadl %.2
+	%.4 =l extsw 10
+	%.5 =l udiv %.3, %.4
+	ret %.5
+}
+export
+function l $dvv(l %.1, l %.3) {
+@start.11
+	%.2 =l alloc4 4
+	storew %.1, %.2
+	%.4 =l alloc4 4
+	storew %.3, %.4
+@body.12
+	%.5 =w loadw %.2
+	%.6 =w loadw %.4
+	%.7 =w udiv %.5, %.6
+	%.8 =l extuw %.7
+	ret %.8
+}

@@ -10,8 +10,8 @@ pick:
 	sub.l r1, r1, r2
 	bra .L3
 .L2:
-	add.l r1, r1, #100
-	mulu.l r1, r1, #3
+	add.l r3, r1, #100
+	mulu.l r1, r3, #3
 .L3:
 	sext.l r1, r1
 	rts

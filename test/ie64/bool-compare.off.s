@@ -3,20 +3,20 @@
 .type phi,@function
 .align 16
 phi:
-	move.l r1, r1
-	moveq r3, #9
-	bls r1, r3, .Lcmp0
-	moveq r1, #1
+	move.l r3, r1
+	moveq r4, #9
+	bls r3, r4, .Lcmp0
+	moveq r3, #1
 	bra .Lcmpe0
 .Lcmp0:
-	moveq r1, #0
+	moveq r3, #0
 .Lcmpe0:
 	bne r2, r0, .L3
 .L2:
-	bne r1, r0, .L4
+	bne r3, r0, .L4
 	bra .L5
 .L3:
-	bne r1, r0, .L5
+	bne r3, r0, .L5
 .L4:
 	moveq r1, #2
 	rts
@@ -29,20 +29,20 @@ phi:
 .type ext,@function
 .align 16
 ext:
-	move.l r1, r1
-	moveq r3, #46
-	bne r1, r3, .Lcmp1
-	moveq r1, #1
+	move.l r3, r1
+	moveq r4, #46
+	bne r3, r4, .Lcmp1
+	moveq r3, #1
 	bra .Lcmpe1
 .Lcmp1:
-	moveq r1, #0
+	moveq r3, #0
 .Lcmpe1:
 	bne r2, r0, .L8
 .L7:
-	bne r1, r0, .L9
+	bne r3, r0, .L9
 	bra .L10
 .L8:
-	bne r1, r0, .L10
+	bne r3, r0, .L10
 .L9:
 	moveq r1, #2
 	rts
@@ -55,20 +55,20 @@ ext:
 .type ext64,@function
 .align 16
 ext64:
-	move.l r1, r1
-	moveq r3, #46
-	beq r1, r3, .Lcmp2
-	moveq r1, #1
+	move.l r3, r1
+	moveq r4, #46
+	beq r3, r4, .Lcmp2
+	moveq r3, #1
 	bra .Lcmpe2
 .Lcmp2:
-	moveq r1, #0
+	moveq r3, #0
 .Lcmpe2:
 	bne r2, r0, .L13
 .L12:
-	bne r1, r0, .L14
+	bne r3, r0, .L14
 	bra .L15
 .L13:
-	bne r1, r0, .L15
+	bne r3, r0, .L15
 .L14:
 	moveq r1, #2
 	rts
@@ -81,14 +81,15 @@ ext64:
 .type ext64value,@function
 .align 16
 ext64value:
-	move.l r1, r1
-	moveq r3, #46
-	beq r1, r3, .Lcmp3
-	moveq r1, #1
+	move.l r3, r1
+	moveq r4, #46
+	beq r3, r4, .Lcmp3
+	moveq r3, #1
 	bra .Lcmpe3
 .Lcmp3:
-	moveq r1, #0
+	moveq r3, #0
 .Lcmpe3:
+	move.q r1, r3
 	bne r2, r0, .L18
 .L17:
 	rts
@@ -106,21 +107,21 @@ ext64value:
 .type inverted,@function
 .align 16
 inverted:
-	move.l r1, r1
-	moveq r3, #9
-	bhi r1, r3, .L23
+	move.l r3, r1
+	moveq r4, #9
+	bhi r3, r4, .L23
 .L22:
-	moveq r1, #1
+	moveq r3, #1
 	bra .L24
 .L23:
-	moveq r1, #0
+	moveq r3, #0
 .L24:
 	bne r2, r0, .L26
 .L25:
-	bne r1, r0, .L27
+	bne r3, r0, .L27
 	bra .L28
 .L26:
-	bne r1, r0, .L28
+	bne r3, r0, .L28
 .L27:
 	moveq r1, #2
 	rts
@@ -133,20 +134,20 @@ inverted:
 .type range,@function
 .align 16
 range:
-	sub.l r1, r1, #48
-	moveq r3, #9
-	bhi r1, r3, .Lcmp4
-	moveq r1, #1
+	sub.l r3, r1, #48
+	moveq r4, #9
+	bhi r3, r4, .Lcmp4
+	moveq r3, #1
 	bra .Lcmpe4
 .Lcmp4:
-	moveq r1, #0
+	moveq r3, #0
 .Lcmpe4:
 	bne r2, r0, .L32
 .L31:
-	bne r1, r0, .L33
+	bne r3, r0, .L33
 	bra .L34
 .L32:
-	bne r1, r0, .L34
+	bne r3, r0, .L34
 .L33:
 	moveq r1, #2
 	rts

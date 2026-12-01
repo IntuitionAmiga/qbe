@@ -3,18 +3,16 @@
 .type crc_step,@function
 .align 16
 crc_step:
-	move.q r3, r1
-	move.q r1, r2
-	move.l r2, #lo32(.L__ie64_bits_1+0)
-	movt r2, #hi32(.L__ie64_bits_1+0)
-	and.q r1, r1, #0xffff
-	eor.l r3, r3, r1
-	and.l r3, r3, #255
-	lsl.q r3, r3, #1
-	add.q r2, r2, r3
-	load.w r2, (r2)
-	lsr.l r1, r1, #8
-	eor.l r1, r1, r2
+	move.l r4, #lo32(.L__ie64_bits_1+0)
+	movt r4, #hi32(.L__ie64_bits_1+0)
+	and.q r3, r2, #0xffff
+	eor.l r5, r1, r3
+	and.l r5, r5, #255
+	lsl.q r5, r5, #1
+	add.q r4, r4, r5
+	load.w r4, (r4)
+	lsr.l r3, r3, #8
+	eor.l r1, r3, r4
 	rts
 .size crc_step,.-crc_step
 .section .rodata,"a"

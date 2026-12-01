@@ -3,15 +3,15 @@
 .type f,@function
 .align 16
 f:
-	add.q r1, r1, #16
+	add.q r3, r1, #16
 	bne r2, r0, .L2
 .L1:
-	moveq r2, #7
-	store.l r2, (r1)
+	moveq r4, #7
+	store.l r4, (r3)
 	moveq r1, #7
 	rts
 .L2:
-	load.l r1, (r1)
+	load.l r1, (r3)
 	sext.l r1, r1
 	rts
 .size f,.-f
@@ -21,19 +21,16 @@ f:
 .align 16
 loop:
 	add.q r3, r1, #24
+	sext.l r5, r2
 	moveq r1, #0
 	moveq r4, #0
-	sext.l r5, r4
-	sext.l r6, r2
-	bge r5, r6, .L7
+	bge r4, r5, .L7
 .L6:
-	load.l r5, (r3)
-	add.l r1, r1, r5
+	load.l r6, (r3)
+	add.l r1, r1, r6
 	store.l r1, (r3)
-	add.l r4, r4, #1
-	sext.l r5, r4
-	sext.l r6, r2
-	blt r5, r6, .L6
+	add.q r4, r4, #1
+	blt r4, r5, .L6
 .L7:
 	sext.l r1, r1
 	rts
@@ -43,14 +40,14 @@ loop:
 .type value,@function
 .align 16
 value:
-	add.q r1, r1, #8
+	add.q r4, r1, #8
 	bne r3, r0, .L10
 .L9:
-	load.l r1, (r1)
+	load.l r1, (r4)
 	sext.l r1, r1
 	rts
 .L10:
-	store.q r1, (r2)
+	store.q r4, (r2)
 	moveq r1, #0
 	rts
 .size value,.-value
@@ -61,15 +58,15 @@ value:
 big:
 	move.l r3, #0x00000000
 	movt r3, #0x00000001
-	add.q r1, r1, r3
+	add.q r3, r1, r3
 	bne r2, r0, .L13
 .L12:
-	moveq r2, #7
-	store.l r2, (r1)
+	moveq r4, #7
+	store.l r4, (r3)
 	moveq r1, #7
 	rts
 .L13:
-	load.l r1, (r1)
+	load.l r1, (r3)
 	sext.l r1, r1
 	rts
 .size big,.-big

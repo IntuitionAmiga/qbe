@@ -29,19 +29,19 @@ aftercall:
 .type afterdef,@function
 .align 16
 afterdef:
-	sext.l r1, r1
-	sext.l r2, r2
-	bge r1, r2, .Lcmp1
-	moveq r1, #1
+	sext.l r4, r1
+	sext.l r5, r2
+	bge r4, r5, .Lcmp1
+	moveq r4, #1
 	bra .Lcmpe1
 .Lcmp1:
-	moveq r1, #0
+	moveq r4, #0
 .Lcmpe1:
-	add.q r2, r3, #8
+	add.q r5, r3, #8
 	move.l r30, #lo32(slot+0)
 	movt r30, #hi32(slot+0)
-	store.q r2, (r30)
-	bne r1, r0, .L5
+	store.q r5, (r30)
+	bne r4, r0, .L5
 .L4:
 	moveq r1, #0
 	rts
@@ -54,12 +54,12 @@ afterdef:
 .type stillfused,@function
 .align 16
 stillfused:
-	sext.l r1, r1
-	sext.l r2, r2
+	sext.l r4, r1
+	sext.l r5, r2
 	move.l r30, #lo32(slot+0)
 	movt r30, #hi32(slot+0)
 	store.q r3, (r30)
-	blt r1, r2, .L8
+	blt r4, r5, .L8
 .L7:
 	moveq r1, #0
 	rts

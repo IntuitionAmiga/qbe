@@ -14,18 +14,18 @@ crc_step:
 	eor.l r4, r4, r5
 	beq r4, r0, .L5
 .L4:
-	and.q r2, r2, #0xffff
-	eor.l r2, r2, #16386
+	and.q r5, r2, #0xffff
+	eor.l r2, r5, #16386
 .L5:
-	and.q r2, r2, #0xffff
-	asr.l r2, r2, #1
+	and.q r5, r2, #0xffff
+	asr.l r2, r5, #1
 	beq r4, r0, .L7
 .L6:
 	or.l r2, r2, #32768
 .L7:
 	add.l r3, r3, #1
-	and.q r1, r1, #0xff
-	asr.l r1, r1, #1
+	and.q r4, r1, #0xff
+	asr.l r1, r4, #1
 	and.q r3, r3, #0xff
 	blt r3, r6, .L3
 .L8:

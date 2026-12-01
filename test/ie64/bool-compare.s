@@ -66,19 +66,20 @@ ext64:
 .type ext64value,@function
 .align 16
 ext64value:
-	move.l r1, r1
-	moveq r3, #46
-	beq r1, r3, .Lcmp0
-	moveq r1, #1
+	move.l r3, r1
+	moveq r4, #46
+	beq r3, r4, .Lcmp0
+	moveq r3, #1
 	bra .Lcmpe0
 .Lcmp0:
-	moveq r1, #0
+	moveq r3, #0
 .Lcmpe0:
 	bne r2, r0, .L18
 .L17:
+	move.q r1, r3
 	rts
 .L18:
-	bne r1, r0, .L20
+	bne r3, r0, .L20
 .L19:
 	moveq r1, #2
 	rts
@@ -91,21 +92,21 @@ ext64value:
 .type inverted,@function
 .align 16
 inverted:
-	move.l r1, r1
-	moveq r3, #9
-	bhi r1, r3, .L23
+	move.l r3, r1
+	moveq r4, #9
+	bhi r3, r4, .L23
 .L22:
-	moveq r1, #1
+	moveq r3, #1
 	bra .L24
 .L23:
-	moveq r1, #0
+	moveq r3, #0
 .L24:
 	bne r2, r0, .L26
 .L25:
-	bne r1, r0, .L27
+	bne r3, r0, .L27
 	bra .L28
 .L26:
-	bne r1, r0, .L28
+	bne r3, r0, .L28
 .L27:
 	moveq r1, #2
 	rts
@@ -118,16 +119,15 @@ inverted:
 .type range,@function
 .align 16
 range:
-	move.l r3, r1
-	sub.l r1, r3, #48
+	sub.l r3, r1, #48
 	bne r2, r0, .L32
 .L31:
-	moveq r2, #9
-	bls r1, r2, .L33
+	moveq r4, #9
+	bls r3, r4, .L33
 	bra .L34
 .L32:
-	moveq r2, #9
-	bls r1, r2, .L34
+	moveq r4, #9
+	bls r3, r4, .L34
 .L33:
 	moveq r1, #2
 	rts

@@ -1,0 +1,73 @@
+export
+function l $sel(l %.1, l %.3) {
+@start.1
+	%.2 =l alloc4 4
+	storew %.1, %.2
+	%.4 =l alloc4 4
+	storew %.3, %.4
+	%.5 =l alloc4 4
+@body.2
+	%.6 =w loadw %.2
+	storew %.6, %.5
+	%.7 =w loadw %.4
+	%.8 =w csgtw %.7, 3
+	jnz %.8, @if_true.3, @if_false.4
+@if_true.3
+	%.9 =w loadw %.4
+	storew %.9, %.5
+@if_false.4
+	%.10 =w loadw %.5
+	%.11 =l extsw %.10
+	ret %.11
+}
+export
+function l $pick(l %.1, l %.3, l %.5) {
+@start.5
+	%.2 =l alloc8 8
+	storel %.1, %.2
+	%.4 =l alloc8 8
+	storel %.3, %.4
+	%.6 =l alloc8 8
+	storel %.5, %.6
+	%.7 =l alloc8 8
+@body.6
+	%.8 =l loadl %.2
+	storel %.8, %.7
+	%.9 =l loadl %.4
+	%.10 =l loadl %.6
+	%.11 =w csgtl %.9, %.10
+	jnz %.11, @if_true.7, @if_false.8
+@if_true.7
+	%.12 =l loadl %.4
+	storel %.12, %.7
+@if_false.8
+	%.13 =l loadl %.7
+	ret %.13
+}
+export
+function l $two(l %.1, l %.3, l %.5) {
+@start.9
+	%.2 =l alloc4 4
+	storew %.1, %.2
+	%.4 =l alloc4 4
+	storew %.3, %.4
+	%.6 =l alloc4 4
+	storew %.5, %.6
+	%.7 =l alloc4 4
+@body.10
+	%.8 =w loadw %.4
+	storew %.8, %.7
+	%.9 =w loadw %.2
+	%.10 =w loadw %.6
+	%.11 =w csltw %.9, %.10
+	jnz %.11, @if_true.11, @if_false.12
+@if_true.11
+	%.12 =w loadw %.2
+	storew %.12, %.7
+@if_false.12
+	%.13 =w loadw %.7
+	%.14 =w loadw %.4
+	%.15 =w add %.13, %.14
+	%.16 =l extsw %.15
+	ret %.16
+}

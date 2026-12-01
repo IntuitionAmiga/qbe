@@ -1,0 +1,167 @@
+export
+function l $inc(l %.1, l %.3) {
+@start.1
+	%.2 =l alloc8 8
+	storel %.1, %.2
+	%.4 =l alloc8 8
+	storel %.3, %.4
+@body.2
+	%.5 =l loadl %.2
+	%.6 =l loadl %.4
+	%.7 =w csltl %.5, %.6
+	jnz %.7, @if_true.3, @if_false.4
+@if_true.3
+	%.8 =l loadl %.2
+	%.9 =l extsw 1
+	%.10 =l add %.8, %.9
+	storel %.10, %.2
+@if_false.4
+	%.11 =l loadl %.2
+	ret %.11
+}
+export
+function l $mn(l %.1, l %.3) {
+@start.5
+	%.2 =l alloc8 8
+	storel %.1, %.2
+	%.4 =l alloc8 8
+	storel %.3, %.4
+	%.5 =l alloc8 8
+@body.6
+	%.6 =l loadl %.2
+	storel %.6, %.5
+	%.7 =l loadl %.4
+	%.8 =l loadl %.2
+	%.9 =w csltl %.7, %.8
+	jnz %.9, @if_true.7, @if_false.8
+@if_true.7
+	%.10 =l loadl %.4
+	storel %.10, %.5
+@if_false.8
+	%.11 =l loadl %.5
+	ret %.11
+}
+export
+function l $sh(l %.1, l %.3) {
+@start.9
+	%.2 =l alloc8 8
+	storel %.1, %.2
+	%.4 =l alloc8 8
+	storel %.3, %.4
+@body.10
+	%.5 =l loadl %.4
+	%.6 =w cnel %.5, 0
+	jnz %.6, @if_false.12, @if_true.11
+@if_true.11
+	%.7 =l loadl %.2
+	%.8 =l shl %.7, 3
+	storel %.8, %.2
+@if_false.12
+	%.9 =l loadl %.2
+	ret %.9
+}
+export
+function l $ab(l %.1) {
+@start.13
+	%.2 =l alloc8 8
+	storel %.1, %.2
+@body.14
+	%.3 =l loadl %.2
+	%.4 =l extsw 0
+	%.5 =w csltl %.3, %.4
+	jnz %.5, @if_true.15, @if_false.16
+@if_true.15
+	%.6 =l loadl %.2
+	%.7 =l neg %.6
+	storel %.7, %.2
+@if_false.16
+	%.8 =l loadl %.2
+	ret %.8
+}
+export
+function l $cl(l %.1, l %.3) {
+@start.17
+	%.2 =l alloc8 8
+	storel %.1, %.2
+	%.4 =l alloc8 8
+	storel %.3, %.4
+@body.18
+	%.5 =l loadl %.2
+	%.6 =l loadl %.4
+	%.7 =w csgtl %.5, %.6
+	jnz %.7, @if_true.19, @if_false.20
+@if_true.19
+	%.8 =l loadl %.4
+	storel %.8, %.2
+@if_false.20
+	%.9 =l loadl %.2
+	ret %.9
+}
+export
+function l $sel(l %.1, l %.3) {
+@start.21
+	%.2 =l alloc4 4
+	storew %.1, %.2
+	%.4 =l alloc4 4
+	storew %.3, %.4
+	%.5 =l alloc4 4
+@body.22
+	%.6 =w loadw %.2
+	storew %.6, %.5
+	%.7 =w loadw %.4
+	%.8 =w csgtw %.7, 3
+	jnz %.8, @if_true.23, @if_false.24
+@if_true.23
+	%.9 =w loadw %.4
+	storew %.9, %.5
+@if_false.24
+	%.10 =w loadw %.5
+	%.11 =l extsw %.10
+	ret %.11
+}
+export
+function l $ul(l %.1, l %.3) {
+@start.25
+	%.2 =l alloc8 8
+	storel %.1, %.2
+	%.4 =l alloc8 8
+	storel %.3, %.4
+@body.26
+	%.5 =l loadl %.2
+	%.6 =l loadl %.4
+	%.7 =w cugtl %.5, %.6
+	jnz %.7, @if_true.27, @if_false.28
+@if_true.27
+	%.8 =l loadl %.4
+	storel %.8, %.2
+@if_false.28
+	%.9 =l loadl %.2
+	ret %.9
+}
+export
+function l $two(l %.1, l %.3) {
+@start.29
+	%.2 =l alloc8 8
+	storel %.1, %.2
+	%.4 =l alloc8 8
+	storel %.3, %.4
+@body.30
+	%.5 =l loadl %.2
+	%.6 =l loadl %.4
+	%.7 =w csltl %.5, %.6
+	jnz %.7, @if_true.31, @if_false.32
+@if_true.31
+	%.8 =l loadl %.2
+	%.9 =l extsw 1
+	%.10 =l add %.8, %.9
+	storel %.10, %.2
+	%.11 =l loadl %.4
+	%.12 =l extsw 1
+	%.13 =l sub %.11, %.12
+	storel %.13, %.4
+@if_false.32
+	%.14 =l loadl %.2
+	%.15 =l loadl %.4
+	%.16 =l add %.14, %.15
+	ret %.16
+}

@@ -40,6 +40,12 @@ do
 	fi
 done
 
+# Loops that need the assumption that signed int arithmetic does not overflow.
+printf '%-45s' "loop-widen.ssa (-fwiden-ub)..."
+"$bin" -t ie64 -O2 -fno-inline -fwiden-ub -o "$tmp" test/ie64/loop-widen.ssa
+diff -u test/ie64/loop-widen.ub.s "$tmp"
+echo "[ok]"
+
 printf '%-45s' "copy-forward.ssa (-O2)..."
 "$bin" -t ie64 -O2 -fno-inline -o "$tmp" test/ie64/copy-forward.ssa
 diff -u test/ie64/copy-forward.o2.s "$tmp"

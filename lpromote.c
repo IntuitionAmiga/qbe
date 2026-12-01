@@ -454,9 +454,14 @@ affine(Fn *fn, Blk *h, Blk *b, Ref r, Phi *p, int k, int wide,
 static int
 affinewin(Fn *fn, Affine *a, int k)
 {
-	int n;
+	int n, mul;
 
-	if (a->n < (k == Kw ? 2 : 3))
+	mul = 0;
+	for (n=0; n<a->n; n++)
+		mul |= a->op[n]->op == Omul;
+	/* A long chain needs a multiply, or a third operation: a constant
+	 * offset folds into the access. */
+	if (a->n < (k == Kw || mul ? 2 : 3))
 		return 0;
 	for (n=0; n<a->n-1; n++)
 		if (fn->tmp[a->op[n]->to.val].nuse != 1)
@@ -480,6 +485,14 @@ affineins(Fn *fn, Ins *v, uint *n, int op, int k, Ref a, Ref b)
 {
 	Ref r;
 
+	if ((op == Oadd || op == Osub || op == Omul) && k == Kl
+	&& rtype(a) == RCon && rtype(b) == RCon
+	&& fn->con[a.val].type == CBits && fn->con[b.val].type == CBits
+	&& !fn->con[a.val].flt && !fn->con[b.val].flt) {
+		uint64_t x = fn->con[a.val].bits.i, y = fn->con[b.val].bits.i;
+
+		return getcon(op == Oadd ? x + y : op == Osub ? x - y : x * y, fn);
+	}
 	if (op == Oextuw && rtype(a) == RCon
 	&& fn->con[a.val].type == CBits && !fn->con[a.val].flt)
 		return getcon((uint32_t)fn->con[a.val].bits.i, fn);
@@ -584,7 +597,14 @@ Found:
 
 static Phi *pairphi(int, Ref, Blk *, Ref, Blk *, Ref, Blk *);
 
-/* Match the common zero-extended index shared by one or two addresses.
+enum { MaxPtr = 4 };
+
+/* Match the common index shared by up to four addresses. The index is
+ * a zero-based word counter that steps by one below a loop-invariant
+ * bound. The test is unsigned, or signed: a signed counter that passes
+ * the test lies in [0, bound) and so cannot wrap, and its sign and zero
+ * extensions agree. A signed bound is clamped at zero for the end address,
+ * so that a negative bound gives an empty loop.
  * Keep word arithmetic out of the address chain: a wrapping word
  * multiply or add is not a long pointer recurrence. */
 static int
@@ -593,10 +613,11 @@ ptrreduce(Fn *fn, Blk *h, Blk *b, Blk *pre, Phi **pp)
 	Phi *p;
 	Tmp *t;
 	Use *u;
-	Ins *inc, *test, *ext, *scale, *i, *addr[2], code[3], next[2];
-	Ref limit, off, step, base[2], end;
+	Ins *inc, *test, *ext, *scale, *i, *addr[MaxPtr], code[8], next[MaxPtr];
+	Ref limit, off, step, base[MaxPtr], end;
 	uint n, j, na;
-	int64_t stride;
+	int64_t stride, bound;
+	int sign;
 
 	p = *pp;
 	test = defins(fn, h->jmp.arg);
@@ -606,9 +627,11 @@ ptrreduce(Fn *fn, Blk *h, Blk *b, Blk *pre, Phi **pp)
 	|| fn->tmp[inc->to.val].bid != b->id
 	|| !req(inc->arg[0], p->to) || !consteq(fn, inc->arg[1], 1)
 	|| fn->tmp[inc->to.val].nuse != 1
-	|| !test || test->op != Ocmpw + Ciult || !req(test->arg[0], p->to)
+	|| !test || (test->op != Ocmpw + Ciult && test->op != Ocmpw + Cislt)
+	|| !req(test->arg[0], p->to)
 	|| fn->tmp[test->to.val].nuse != 1 || inloop(fn, test->arg[1], h, b))
 		return 0;
+	sign = test->op == Ocmpw + Cislt;
 	t = &fn->tmp[p->to.val];
 	if (t->nuse != 3)
 		return 0;
@@ -619,7 +642,8 @@ ptrreduce(Fn *fn, Blk *h, Blk *b, Blk *pre, Phi **pp)
 		i = u->u.ins;
 		if (i == test || i == inc)
 			continue;
-		if (i->op != Oextuw || i->cls != Kl || u->bid != b->id)
+		if ((i->op != Oextuw && !(sign && i->op == Oextsw))
+		|| i->cls != Kl || u->bid != b->id)
 			return 0;
 		ext = i;
 	}
@@ -675,8 +699,20 @@ ptrreduce(Fn *fn, Blk *h, Blk *b, Blk *pre, Phi **pp)
 
 	n = 0;
 	step = getcon(stride, fn);
-	limit = affineins(fn, code, &n, Oextuw, Kl, test->arg[1], R);
-	limit = affineins(fn, code, &n, Omul, Kl, limit, step);
+	if (sign && isconbits(fn, test->arg[1], &bound)
+	&& !fn->con[test->arg[1].val].flt) {
+		bound = (int32_t)bound;
+		limit = getcon(bound > 0 ? bound * stride : 0, fn);
+	} else if (sign) {
+		limit = affineins(fn, code, &n, Oextsw, Kl, test->arg[1], R);
+		end = affineins(fn, code, &n, Osar, Kl, limit, getcon(63, fn));
+		end = affineins(fn, code, &n, Oand, Kl, limit, end);
+		limit = affineins(fn, code, &n, Osub, Kl, limit, end);
+		limit = affineins(fn, code, &n, Omul, Kl, limit, step);
+	} else {
+		limit = affineins(fn, code, &n, Oextuw, Kl, test->arg[1], R);
+		limit = affineins(fn, code, &n, Omul, Kl, limit, step);
+	}
 	end = affineins(fn, code, &n, Oadd, Kl, base[0], limit);
 	*test = (Ins){.op = Ocmpl + Cine, .cls = Kw, .to = test->to,
 		.arg = {addr[0]->to, end}};
@@ -714,6 +750,255 @@ lreduce(Fn *fn)
 			continue;
 		for (pp=&h->phi; *pp; pp=&(*pp)->link)
 			if (ptrreduce(fn, h, b, pre, pp) || reduce1(fn, h, b, pre, *pp)) {
+				filluse(fn);
+				changed = 1;
+				break;
+			}
+	}
+	return changed;
+}
+
+/* Widen a signed word counter to a long one.
+ *
+ * A counter that starts anywhere, steps by a constant and stays below (or
+ * above) a bound never leaves the range of an int when the test proves it:
+ * a step of one below a strict bound (or minus one above one), or a
+ * constant bound that the step cannot pass.  Keeping it in a long makes
+ * each extsw of the counter a copy and moves the extension of the bound
+ * out of the loop.
+ *
+ * -fwiden-ub also widens the other loops, and turns an extsw of an add,
+ * subtract or multiply that only reads the counter, invariants and
+ * constants into the same operation on longs.  Both assume that signed
+ * overflow cannot happen.  The IL does not say whether an add is a signed
+ * int add or an unsigned add that a cast turns into an int, so this is off
+ * by default: (int)((unsigned)i + 0x7fffffffu) wraps and has a defined
+ * value. */
+enum { MaxWide = 3, MaxWideIns = 8 };
+
+int ie64_widenub;
+
+/* Does the test keep the counter inside the range of an int without
+ * assuming that signed arithmetic does not overflow? */
+static int
+widenproved(Fn *fn, int op, int64_t c, Ref bound)
+{
+	int64_t b;
+
+	if (c == 1 && op == Ocmpw + Cislt)
+		return 1;
+	if (c == -1 && op == Ocmpw + Cisgt)
+		return 1;
+	if (rtype(bound) != RCon || !isconbits(fn, bound, &b)
+	|| fn->con[bound.val].flt)
+		return 0;
+	b = (int32_t)b;
+	/* The last counter value in the loop is below or at the bound. */
+	if (op == Ocmpw + Cislt)
+		return c > 0 && b - 1 + c <= INT32_MAX;
+	if (op == Ocmpw + Cisle)
+		return c > 0 && b + c <= INT32_MAX;
+	if (op == Ocmpw + Cisgt)
+		return c < 0 && b + 1 + c >= INT32_MIN;
+	return c < 0 && b + c >= INT32_MIN;
+}
+
+/* The word add that steps the counter being widened. Its only other user
+ * is the phi, which the widening replaces. */
+static Ins *wideinc;
+
+static int
+wuses(Fn *fn, Ref r)
+{
+	Ins *d;
+
+	d = defins(fn, r);
+	return fn->tmp[r.val].nuse - (d && d == wideinc);
+}
+
+static int
+wfree(Fn *fn, Blk *h, Blk *b, Ref r, Ref old, int depth)
+{
+	Ins *d;
+
+	if (rtype(r) == RCon)
+		return fn->con[r.val].type == CBits && !fn->con[r.val].flt;
+	if (req(r, old) || !inloop(fn, r, h, b))
+		return 1;
+	d = defins(fn, r);
+	if (!depth || !d || d->cls != Kw || wuses(fn, r) != 1
+	|| (d->op != Oadd && d->op != Osub && d->op != Omul))
+		return 0;
+	return wfree(fn, h, b, d->arg[0], old, depth-1)
+		&& wfree(fn, h, b, d->arg[1], old, depth-1);
+}
+
+static Ref
+wideref(Fn *fn, Ref r, Ref old, Ref q, Ref root, Ins *code, uint *n,
+    Ins *pre, uint *np, Blk *h, Blk *b, int depth)
+{
+	Ins *d;
+	Ref t, a[2];
+	int64_t v;
+
+	if (rtype(r) == RCon) {
+		isconbits(fn, r, &v);
+		return getcon((int32_t)v, fn);
+	}
+	if (req(r, old))
+		return q;
+	if (!inloop(fn, r, h, b)) {
+		t = newtmp("wide", Kl, fn);
+		pre[(*np)++] = (Ins){.op = Oextsw, .cls = Kl, .to = t, .arg = {r, R}};
+		return t;
+	}
+	d = defins(fn, r);
+	a[0] = wideref(fn, d->arg[0], old, q, R, code, n, pre, np, h, b, depth-1);
+	a[1] = wideref(fn, d->arg[1], old, q, R, code, n, pre, np, h, b, depth-1);
+	t = req(root, R) ? newtmp("wide", Kl, fn) : root;
+	code[(*n)++] = (Ins){.op = d->op, .cls = Kl, .to = t, .arg = {a[0], a[1]}};
+	return t;
+}
+
+/* Does the word expression read the counter? */
+static int
+wreads(Fn *fn, Ref r, Ref old, int depth)
+{
+	Ins *d;
+
+	if (req(r, old))
+		return 1;
+	d = defins(fn, r);
+	if (!depth || !d || rtype(r) != RTmp || wuses(fn, r) != 1
+	|| (d->op != Oadd && d->op != Osub && d->op != Omul))
+		return 0;
+	return wreads(fn, d->arg[0], old, depth-1) || wreads(fn, d->arg[1], old, depth-1);
+}
+
+static uint
+widenext(Fn *fn, Blk *blk, Blk *h, Blk *b, Ref old, Ref q, Ins *pre, uint *np)
+{
+	Ins *i, *x, *buf, *out;
+	Ins code[MaxWideIns];
+	uint n, k, changed;
+
+	changed = 0;
+	buf = alloc((blk->nins * (MaxWideIns + 1) + 1) * sizeof buf[0]);
+	out = buf;
+	for (n=0; n<blk->nins; n++) {
+		i = &blk->ins[n];
+		x = i->op == Oextsw && i->cls == Kl && rtype(i->arg[0]) == RTmp
+			? defins(fn, i->arg[0]) : 0;
+		if (x && x->cls == Kw && wuses(fn, i->arg[0]) == 1
+		&& fn->tmp[i->arg[0].val].bid == blk->id
+		&& (x->op == Oadd || x->op == Osub || x->op == Omul)
+		&& wreads(fn, i->arg[0], old, MaxWide)
+		&& wfree(fn, h, b, i->arg[0], old, MaxWide)) {
+			k = 0;
+			wideref(fn, i->arg[0], old, q, i->to, code, &k, pre, np, h, b, MaxWide);
+			icpy(out, code, k);
+			out += k;
+			changed++;
+			continue;
+		}
+		*out++ = *i;
+	}
+	if (changed)
+		idup(blk, buf, out - buf);
+	return changed;
+}
+
+static int
+widen1(Fn *fn, Blk *h, Blk *b, Blk *pre, Phi *p)
+{
+	Ins *inc, *test, *code, cp, add;
+	Ref init, old, q, qn, qi, bound, bq;
+	Use *u;
+	uint np, ji, jl;
+	int64_t c, v;
+	int op;
+
+	if (p->cls != Kw || p->narg != 2)
+		return 0;
+	ji = phiargn(p, pre);
+	jl = phiargn(p, b);
+	init = p->arg[ji];
+	inc = defins(fn, p->arg[jl]);
+	test = defins(fn, h->jmp.arg);
+	if (!inc || inc->cls != Kw || (inc->op != Oadd && inc->op != Osub)
+	|| !req(inc->arg[0], p->to) || !isconbits(fn, inc->arg[1], &c)
+	|| fn->con[inc->arg[1].val].flt || fn->tmp[inc->to.val].bid != b->id)
+		return 0;
+	if (inc->op == Osub)
+		c = -c;
+	if (c == 0 || c > 0xffff || c < -0xffff || h->s1 != b
+	|| !test || fn->tmp[test->to.val].nuse != 1
+	|| fn->tmp[test->to.val].bid != h->id
+	|| test->op < Ocmpw + Cisge || test->op > Ocmpw + Cislt
+	|| !req(test->arg[0], p->to) || inloop(fn, test->arg[1], h, b)
+	|| (c > 0) != (test->op == Ocmpw + Cisle || test->op == Ocmpw + Cislt))
+		return 0;
+	if (!ie64_widenub && !widenproved(fn, test->op, c, test->arg[1]))
+		return 0;
+	/* The other uses of the counter read a word copy of the long one. */
+	old = p->to;
+	code = alloc(((h->nins + b->nins) * (1 << MaxWide) + 4) * sizeof code[0]);
+	bound = test->arg[1];
+	q = newtmp("wide", Kl, fn);
+	qn = newtmp("wide", Kl, fn);
+	op = test->op - Ocmpw + Ocmpl;
+
+	np = 0;
+	if (rtype(init) == RCon && isconbits(fn, init, &v)) {
+		qi = getcon((int32_t)v, fn);
+	} else {
+		qi = newtmp("wide", Kl, fn);
+		code[np++] = (Ins){.op = Oextsw, .cls = Kl, .to = qi, .arg = {init, R}};
+	}
+	if (rtype(bound) == RCon && isconbits(fn, bound, &v))
+		bq = getcon((int32_t)v, fn);
+	else {
+		bq = newtmp("wide", Kl, fn);
+		code[np++] = (Ins){.op = Oextsw, .cls = Kl, .to = bq, .arg = {bound, R}};
+	}
+	/* extsw of the counter itself. */
+	for (u=fn->tmp[old.val].use; u<&fn->tmp[old.val].use[fn->tmp[old.val].nuse]; u++)
+		if (u->type == UIns && u->u.ins->op == Oextsw && u->u.ins->cls == Kl)
+			*u->u.ins = (Ins){.op = Ocopy, .cls = Kl, .to = u->u.ins->to, .arg = {q, R}};
+	if (ie64_widenub) {
+		wideinc = inc;
+		widenext(fn, h, h, b, old, q, code, &np);
+		widenext(fn, b, h, b, old, q, code, &np);
+	}
+	*test = (Ins){.op = op, .cls = Kw, .to = test->to, .arg = {q, bq}};
+	p->cls = Kl;
+	p->to = q;
+	p->arg[ji] = qi;
+	p->arg[jl] = qn;
+	cp = (Ins){.op = Ocopy, .cls = Kw, .to = old, .arg = {q, R}};
+	add = (Ins){.op = Oadd, .cls = Kl, .to = qn, .arg = {q, getcon(c, fn)}};
+	wideinc = 0;
+	insert(pre, code, np, 1);
+	insert(h, &cp, 1, 0);
+	insert(b, &add, 1, 1);
+	return 1;
+}
+
+int
+lwiden(Fn *fn)
+{
+	Blk *h, *b, *pre, *exit;
+	Phi *p;
+	uint n;
+	int changed;
+
+	changed = 0;
+	for (n=0; n<fn->nblk; n++) {
+		h = fn->rpo[n];
+		if (!loopblocks(h, &b, &pre, &exit))
+			continue;
+		for (p=h->phi; p; p=p->link)
+			if (widen1(fn, h, b, pre, p)) {
 				filluse(fn);
 				changed = 1;
 				break;

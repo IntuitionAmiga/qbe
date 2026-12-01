@@ -66,9 +66,9 @@ loop:
 .type two_regs,@function
 .align 16
 two_regs:
-	sext.l r1, r1
-	sext.l r2, r2
-	blt r1, r2, .L13
+	sext.l r3, r1
+	sext.l r4, r2
+	blt r3, r4, .L13
 .L12:
 	moveq r1, #2
 	rts

@@ -53,20 +53,19 @@ wide_forward:
 .type wide_phi,@function
 .align 16
 wide_phi:
-	bne r1, r0, .L12
+	bne r1, r0, .L11
 .L10:
-	move.q r2, r3
-	move.l r1, r2
-	bra .L13
+	move.l r4, r3
+	bra .L12
+.L11:
+	move.l r4, r2
 .L12:
-	move.l r1, r2
+	move.l r2, r4
+	bne r2, r0, .L14
 .L13:
-	move.l r2, r1
-	bne r2, r0, .L15
-.L14:
 	moveq r1, #6
 	rts
-.L15:
+.L14:
 	moveq r1, #5
 	rts
 .size wide_phi,.-wide_phi
@@ -75,27 +74,23 @@ wide_phi:
 .type wide_phi_chain,@function
 .align 16
 wide_phi_chain:
-	move.q r30, r1
-	move.q r1, r5
-	move.q r5, r30
-	bne r5, r0, .L19
+	bne r1, r0, .L17
+.L16:
+	move.l r6, r4
+	bra .L18
 .L17:
-	move.q r3, r4
-	move.l r3, r3
-	bra .L20
+	move.l r6, r3
+.L18:
+	move.l r3, r6
+	bne r2, r0, .L21
 .L19:
-	move.l r3, r3
-.L20:
-	bne r2, r0, .L24
+	move.l r3, r5
 .L21:
-	move.q r3, r1
-	move.l r3, r3
-.L24:
-	bne r3, r0, .L26
-.L25:
+	bne r3, r0, .L23
+.L22:
 	moveq r1, #6
 	rts
-.L26:
+.L23:
 	moveq r1, #5
 	rts
 .size wide_phi_chain,.-wide_phi_chain
@@ -105,11 +100,11 @@ wide_phi_chain:
 .align 16
 narrow_cond:
 	load.l r1, (r1)
-	bne r1, r0, .L29
-.L28:
+	bne r1, r0, .L26
+.L25:
 	moveq r1, #6
 	rts
-.L29:
+.L26:
 	moveq r1, #5
 	rts
 .size narrow_cond,.-narrow_cond
@@ -118,13 +113,13 @@ narrow_cond:
 .type narrow_cmp,@function
 .align 16
 narrow_cmp:
-	bge r2, r3, .L32
-.L31:
-	bne r1, r0, .L33
-.L32:
+	bge r2, r3, .L29
+.L28:
+	bne r1, r0, .L30
+.L29:
 	moveq r1, #6
 	rts
-.L33:
+.L30:
 	moveq r1, #5
 	rts
 .size narrow_cmp,.-narrow_cmp
@@ -133,11 +128,11 @@ narrow_cmp:
 .type wide_callee,@function
 .align 16
 wide_callee:
-	bne r1, r0, .L36
-.L35:
+	bne r1, r0, .L33
+.L32:
 	moveq r1, #6
 	rts
-.L36:
+.L33:
 	moveq r1, #5
 	rts
 .size wide_callee,.-wide_callee
@@ -165,14 +160,14 @@ wide_call_phi:
 	move.q r30, r2
 	move.q r2, r1
 	move.q r1, r30
-	bne r3, r0, .L41
-.L39:
+	bne r3, r0, .L38
+.L36:
 	move.q r1, r2
 	move.l r1, r1
-	bra .L42
-.L41:
+	bra .L39
+.L38:
 	move.l r1, r1
-.L42:
+.L39:
 	jsr wide_callee
 	sext.l r1, r1
 	add.q r31, r31, #8
@@ -191,21 +186,21 @@ wide_const:
 .type wide_symbol_phi,@function
 .align 16
 wide_symbol_phi:
-	bne r1, r0, .L46
+	bne r1, r0, .L43
+.L42:
+	move.l r3, r2
+	bra .L44
+.L43:
+	move.l r3, #lo32(sym+0)
+	movt r3, #hi32(sym+0)
+	move.l r3, r3
+.L44:
+	move.l r2, r3
+	bne r2, r0, .L46
 .L45:
-	move.l r1, r2
-	bra .L47
-.L46:
-	move.l r1, #lo32(sym+0)
-	movt r1, #hi32(sym+0)
-	move.l r1, r1
-.L47:
-	move.l r2, r1
-	bne r2, r0, .L49
-.L48:
 	moveq r1, #6
 	rts
-.L49:
+.L46:
 	moveq r1, #5
 	rts
 .size wide_symbol_phi,.-wide_symbol_phi
@@ -217,11 +212,11 @@ wide_symbol:
 	move.l r1, #lo32(sym+0)
 	movt r1, #hi32(sym+0)
 	move.l r1, r1
-	bne r1, r0, .L52
-.L51:
+	bne r1, r0, .L49
+.L48:
 	moveq r1, #6
 	rts
-.L52:
+.L49:
 	moveq r1, #5
 	rts
 .size wide_symbol,.-wide_symbol
@@ -231,10 +226,10 @@ wide_symbol:
 .align 16
 wide_false_edge:
 	move.l r2, r1
-	bne r2, r0, .L55
-.L54:
+	bne r2, r0, .L52
+.L51:
 	rts
-.L55:
+.L52:
 	moveq r1, #5
 	rts
 .size wide_false_edge,.-wide_false_edge

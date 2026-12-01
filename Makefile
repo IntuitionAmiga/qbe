@@ -98,6 +98,7 @@ check-ie64: qbe ie64-argregs-test
 	sh tools/test-ie64-fpext.sh ./qbe
 	sh tools/test-ie64-fpsr.sh ./qbe
 	sh tools/test-ie64-switch.sh ./qbe
+	sh tools/test-ie64-shape.sh ./qbe
 
 check-ie64-libc:
 	sh tools/test-ie64-libc.sh

@@ -168,6 +168,18 @@ funcdo(Fn *fn)
 	if (optlevel >= 2 && strcmp(T.name, "ie64") == 0) {
 		ie64_searchloops(fn);
 		reduced = lreduce(fn);
+		if (lwiden(fn)) {
+			gvn(fn);
+			fillcfg(fn);
+			simplcfg(fn);
+			filluse(fn);
+			filldom(fn);
+			gcm(fn);
+			filluse(fn);
+			ssacheck(fn);
+			reduced |= lreduce(fn);
+			reduced |= 1;
+		}
 		if (lrowreduce(fn) || reduced) {
 			gcm(fn);
 			filluse(fn);
@@ -215,6 +227,8 @@ static int nfnq, capfnq;
 static int inlining, noinline, nosinkfuse;
 extern int ie64_branch_imm;
 extern int ie64_signed_loads;
+extern int ie64_magicdiv;
+extern int ie64_widenub;
 extern void ie64_profileload(char *);
 static char *profpath;
 
@@ -290,6 +304,14 @@ main(int ac, char *av[])
 			}
 			if (strcmp(optarg, "strict-aliasing") == 0) {
 				strictalias = 1;
+				break;
+			}
+			if (strcmp(optarg, "widen-ub") == 0) {
+				ie64_widenub = 1;
+				break;
+			}
+			if (strcmp(optarg, "magic-div") == 0) {
+				ie64_magicdiv = 1;
 				break;
 			}
 			if (strcmp(optarg, "no-sink-fuse") == 0) {
@@ -370,6 +392,8 @@ main(int ac, char *av[])
 			fprintf(hf, "\t%-11s dump debug information\n", "-d <flags>");
 			fprintf(hf, "\t%-11s do not inline functions (ie64, -O2 and up)\n", "-fno-inline");
 			fprintf(hf, "\t%-11s keep loop accumulators in registers when other accesses are disjoint\n", "-fstrict-aliasing");
+			fprintf(hf, "\t%-11s assume that signed int arithmetic in loops does not overflow; wrong for code that relies on wrap-around, off by default and not passed by the ie64-cproc driver (ie64)\n", "-fwiden-ub");
+			fprintf(hf, "\t%-11s unsigned division and remainder by a constant as multiply and shift; costs more guest instructions, off by default and not passed by the ie64-cproc driver (ie64)\n", "-fmagic-div");
 			fprintf(hf, "\t%-11s do not copy shared compares and addresses to their uses (ie64)\n", "-fno-sink-fuse");
 			fprintf(hf, "\t%-11s lay out blocks by an execution profile (ie64)\n", "-fprofile-use=FILE");
 			fprintf(hf, "\t%-11s compare-and-branch with an immediate (ie64, needs engine support)\n", "-mbranch-imm");
@@ -378,6 +402,10 @@ main(int ac, char *av[])
 		}
 	if (ie64_branch_imm && strcmp(T.name, "ie64") != 0) {
 		fprintf(stderr, "-mbranch-imm needs the ie64 target\n");
+		exit(1);
+	}
+	if ((ie64_magicdiv || ie64_widenub) && strcmp(T.name, "ie64") != 0) {
+		fprintf(stderr, "-fmagic-div and -fwiden-ub need the ie64 target\n");
 		exit(1);
 	}
 	if (ie64_signed_loads && strcmp(T.name, "ie64") != 0) {

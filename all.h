@@ -694,6 +694,7 @@ void gcm(Fn *);
 void lpromote(Fn *);
 extern int strictalias;
 int lreduce(Fn *);
+int lwiden(Fn *);
 int lrowreduce(Fn *);
 
 /* ifopt.c */

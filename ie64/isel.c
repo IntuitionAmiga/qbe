@@ -584,6 +584,28 @@ cmp3(Ins *i, Fn *fn)
 	*a = *b = (Ins){.op = Onop};
 }
 
+/* Multiplier and shift for x / d on a 32-bit unsigned x: x * mul >> shift
+ * with mul below 2^32, so the product fits in 64 bits. */
+static int
+magicdiv(int64_t d, uint64_t *mul, int *shift)
+{
+	uint64_t m, e;
+	int s;
+
+	if (d < 3 || d > INT32_MAX || (d & (d - 1)) == 0)
+		return 0;
+	for (s=32; s<=62; s++) {
+		m = ((UINT64_C(1) << s) + d - 1) / d;
+		e = m * d - (UINT64_C(1) << s);
+		if (m <= UINT32_MAX && e <= UINT64_C(1) << (s - 32)) {
+			*mul = m;
+			*shift = s;
+			return 1;
+		}
+	}
+	return 0;
+}
+
 static int
 fpwritecc(Ins *i)
 {
@@ -733,7 +755,8 @@ ie64_isel(Fn *fn)
 	int64_t n;
 	Slotmemo memo;
 	uint pa, edge;
-	int a, ck, cc, immarg, pn, npend, pendsign;
+	int a, ck, cc, immarg, pn, npend, pendsign, mshift;
+	uint64_t mmul;
 	Cmparg pend[2];
 	Con *c;
 
@@ -944,6 +967,32 @@ ie64_isel(Fn *fn)
 					emit(Ocopy, Kd, x, i->arg[0], R);
 				continue;
 			}
+			/* -fmagic-div: unsigned division and remainder by a constant
+			 * as a multiply and a shift.  It costs one more guest
+			 * instruction than DIVU or MOD with an immediate, so it is
+			 * off by default. */
+			if (ie64_magicdiv && i->cls == Kw
+			&& (i->op == Oudiv || i->op == Ourem)
+			&& rtype(i->arg[1]) == RCon
+			&& (c = &fn->con[i->arg[1].val])->type == CBits && !c->flt
+			&& magicdiv(c->bits.i, &mmul, &mshift)) {
+				Ref t1 = newtmp("magic", Kl, fn);
+				Ref t2 = newtmp("magic", Kl, fn);
+				Ref t3 = newtmp("magic", Kl, fn);
+
+				if (i->op == Oudiv) {
+					emit(Oshr, Kl, i->to, t2, getcon(mshift, fn));
+				} else {
+					Ref t4 = newtmp("magic", Kl, fn);
+
+					emit(Osub, Kw, i->to, i->arg[0], t4);
+					emit(Omul, Kl, t4, t3, i->arg[1]);
+					emit(Oshr, Kl, t3, t2, getcon(mshift, fn));
+				}
+				emit(Omul, Kl, t2, t1, getcon(mmul, fn));
+				emit(Oextuw, Kl, t1, i->arg[0], R);
+				continue;
+			}
 			/* Several w operations read more than the low 32 bits of a
 			 * register: the 32-bit shift right and unsigned division
 			 * take the register as it is, DIVS and the integer to
@@ -961,6 +1010,13 @@ ie64_isel(Fn *fn)
 					last = 0;
 				pendsign = i->op == Odiv || i->op == Oswtof;
 				for (pn=first; pn<=last; pn++) {
+					/* A positive immediate divisor needs no extension:
+					 * the immediate form reads imm32 zero-extended. */
+					if (pn == 1 && (i->op == Oudiv || i->op == Ourem || i->op == Odiv)
+					&& rtype(i->arg[1]) == RCon
+					&& (c = &fn->con[i->arg[1].val])->type == CBits && !c->flt
+					&& 0 < c->bits.i && c->bits.i <= INT32_MAX)
+						continue;
 					cmpplan(i->arg[pn], pendsign, 0, &pend[npend], fn);
 					if (pend[npend].how == 0)
 						continue;

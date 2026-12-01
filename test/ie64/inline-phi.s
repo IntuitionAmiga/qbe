@@ -12,13 +12,13 @@ twice:
 .type caller,@function
 .align 16
 caller:
-	add.l r1, r1, r1
+	add.l r3, r1, r1
 	bne r2, r0, .L3
 .L2:
-	sub.l r1, r1, #1
+	sub.l r1, r3, #1
 	bra .L4
 .L3:
-	add.l r1, r1, r1
+	add.l r1, r3, r3
 .L4:
 	sext.l r1, r1
 	rts

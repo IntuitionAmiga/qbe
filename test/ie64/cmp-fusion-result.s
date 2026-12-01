@@ -3,16 +3,16 @@
 .type storeresult,@function
 .align 16
 storeresult:
-	sext.l r1, r1
-	sext.l r2, r2
-	bge r1, r2, .Lcmp0
-	moveq r1, #1
+	sext.l r4, r1
+	sext.l r5, r2
+	bge r4, r5, .Lcmp0
+	moveq r4, #1
 	bra .Lcmpe0
 .Lcmp0:
-	moveq r1, #0
+	moveq r4, #0
 .Lcmpe0:
-	store.b r1, (r3)
-	bne r1, r0, .L2
+	store.b r4, (r3)
+	bne r4, r0, .L2
 .L1:
 	moveq r1, #0
 	rts
@@ -25,21 +25,21 @@ storeresult:
 .type liveout,@function
 .align 16
 liveout:
-	sext.l r1, r1
-	sext.l r2, r2
-	bge r1, r2, .Lcmp1
-	moveq r1, #1
+	sext.l r4, r1
+	sext.l r5, r2
+	bge r4, r5, .Lcmp1
+	moveq r4, #1
 	bra .Lcmpe1
 .Lcmp1:
-	moveq r1, #0
+	moveq r4, #0
 .Lcmpe1:
-	bne r1, r0, .L5
+	bne r4, r0, .L5
 .L4:
 	moveq r1, #7
 	rts
 .L5:
-	load.l r2, (r3)
-	add.l r1, r1, r2
+	load.l r5, (r3)
+	add.l r1, r4, r5
 	sext.l r1, r1
 	rts
 .size liveout,.-liveout
@@ -48,14 +48,12 @@ liveout:
 .type phiout,@function
 .align 16
 phiout:
-	sext.l r1, r1
-	sext.l r2, r2
-	bge r1, r2, .Lcmp2
-	moveq r1, #1
-	bra .Lcmpe2
-.Lcmp2:
+	sext.l r4, r1
+	sext.l r5, r2
 	moveq r1, #0
-.Lcmpe2:
+	bge r4, r5, .Lcmp2
+	moveq r1, #1
+.Lcmp2:
 	bne r1, r0, .L8
 .L7:
 	moveq r1, #9
@@ -72,14 +70,12 @@ phiout:
 .type phifalse,@function
 .align 16
 phifalse:
-	sext.l r1, r1
-	sext.l r2, r2
-	bge r1, r2, .Lcmp3
-	moveq r1, #1
-	bra .Lcmpe3
-.Lcmp3:
+	sext.l r4, r1
+	sext.l r5, r2
 	moveq r1, #0
-.Lcmpe3:
+	bge r4, r5, .Lcmp3
+	moveq r1, #1
+.Lcmp3:
 	beq r1, r0, .L13
 .L11:
 	move.l r30, #lo32(slot+0)
@@ -94,23 +90,23 @@ phifalse:
 .type loopfalse,@function
 .align 16
 loopfalse:
-	sext.l r1, r1
-	sext.l r4, r2
-	moveq r5, #0
-	bge r1, r4, .Lcmp4
-	moveq r5, #1
-.Lcmp4:
-	bne r5, r0, .L18
-.L15:
-	moveq r1, #0
-.L16:
-	load.l r4, (r3)
-	add.l r1, r1, r4
 	sext.l r4, r1
-	sext.l r6, r2
-	blt r4, r6, .L16
+	sext.l r5, r2
+	moveq r6, #0
+	bge r4, r5, .Lcmp4
+	moveq r6, #1
+.Lcmp4:
+	bne r6, r0, .L18
+.L15:
+	moveq r4, #0
+.L16:
+	load.l r5, (r3)
+	add.l r4, r4, r5
+	sext.l r5, r4
+	sext.l r7, r2
+	blt r5, r7, .L16
 .L17:
-	add.l r1, r5, r1
+	add.l r1, r6, r4
 	sext.l r1, r1
 	rts
 .L18:

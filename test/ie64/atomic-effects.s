@@ -52,22 +52,18 @@ acquire:
 .type join,@function
 .align 16
 join:
-	move.q r4, r2
-	move.q r30, r1
-	move.q r1, r3
-	move.q r3, r30
-	load.q r2, (r3)
-	move.l r4, r4
+	load.q r5, (r1)
+	move.l r4, r2
 	bne r4, r0, .L6
 .L5:
-	fxor r1, (r3), r1
+	fxor r4, (r1), r3
 	bra .L7
 .L6:
-	faa r1, (r3), r1
+	faa r4, (r1), r3
 .L7:
-	load.q r3, (r3)
-	add.q r2, r2, r3
-	add.q r1, r1, r2
+	load.q r6, (r1)
+	add.q r5, r5, r6
+	add.q r1, r4, r5
 	rts
 .size join,.-join
 .section .text,"ax"
@@ -75,20 +71,20 @@ join:
 .type loop,@function
 .align 16
 loop:
-	moveq r4, #0
 	moveq r3, #0
-	bge r3, r2, .L12
+	moveq r4, #0
+	bge r4, r2, .L12
 .L11:
 	load.q r6, (r1)
-	move.q r5, r4
-	moveq r4, #1
-	faa r4, (r1), r4
+	move.q r5, r3
+	moveq r3, #1
+	faa r3, (r1), r3
 	add.q r5, r5, r6
-	add.q r4, r4, r5
-	add.q r3, r3, #1
-	blt r3, r2, .L11
+	add.q r3, r3, r5
+	add.q r4, r4, #1
+	blt r4, r2, .L11
 .L12:
-	move.q r1, r4
+	move.q r1, r3
 	rts
 .size loop,.-loop
 .section .text,"ax"

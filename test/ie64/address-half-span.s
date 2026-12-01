@@ -3,17 +3,17 @@
 .type half_span,@function
 .align 16
 half_span:
-	lsr.q r3, r2, #1
-	lsl.q r2, r3, #3
-	add.q r2, r1, r2
-	moveq r1, #0
-	bls r3, r1, .L4
+	lsr.q r5, r2, #1
+	lsl.q r3, r5, #3
+	add.q r4, r1, r3
+	moveq r3, #0
+	bls r5, r3, .L4
 .L3:
-	load.l r4, (r2)
-	store.l r4, 4(r2)
-	add.q r1, r1, #1
-	add.q r2, r2, #8
-	bhi r3, r1, .L3
+	load.l r6, (r4)
+	store.l r6, 4(r4)
+	add.q r3, r3, #1
+	add.q r4, r4, #8
+	bhi r5, r3, .L3
 .L4:
 	rts
 .size half_span,.-half_span

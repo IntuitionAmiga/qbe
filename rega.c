@@ -684,7 +684,7 @@ rega(Fn *fn)
 	for (bp=blk, b=fn->start; b; b=b->link)
 		*bp++ = b;
 	qsort(blk, fn->nblk, sizeof blk[0], carve);
-	preferargs = strcmp(T.name, "ie64") == 0 && fn->leaf && fn->nblk == 1;
+	preferargs = strcmp(T.name, "ie64") == 0 && fn->leaf;
 	for (b=fn->start, i=b->ins; i<&b->ins[b->nins]; i++)
 		if (i->op != Ocopy || !isreg(i->arg[0]))
 			break;
@@ -693,17 +693,19 @@ rega(Fn *fn)
 			sethint(i->to.val, i->arg[0].val);
 			/* Keep low argument registers free for their incoming values
 			 * when backward allocation chooses registers for locals. */
-			if (preferargs && KBASE(i->cls) == 0)
+			if (preferargs && KBASE(i->cls) == 0) {
 				parregs |= BIT(i->arg[0].val);
+				tmp[i->to.val].visit = i->arg[0].val;
+			}
 		}
 
 	/* One incoming argument cannot form a swap with another. */
 	if (!(parregs & (parregs - 1)))
 		parregs = 0;
-	b = fn->start;
-	if (parregs && (b->jmp.type == Jretw || b->jmp.type == Jretl)
-	&& rtype(b->jmp.arg) == RTmp)
-		sethint(b->jmp.arg.val, T.gpr0);
+	for (b=fn->start; parregs && b; b=b->link)
+		if ((b->jmp.type == Jretw || b->jmp.type == Jretl)
+		&& rtype(b->jmp.arg) == RTmp)
+			sethint(b->jmp.arg.val, T.gpr0);
 
 	/* 2. assign registers */
 	for (bp=blk; bp<&blk[fn->nblk]; bp++) {
