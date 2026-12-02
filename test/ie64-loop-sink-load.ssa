@@ -1,0 +1,24 @@
+export function $scan(l %base) {
+@start
+@loop
+	%p =l phi @start %base, @loop %next
+	%next =l add %p, 1
+	%byte =w loadub %p
+	%more =w cnew %byte, 0
+	# Keep the old pointer in use after the compare.
+	storeb 7, %p
+	jnz %more, @loop, @done
+@done
+	ret
+}
+
+# >>> driver
+# extern void scan(unsigned char *);
+# int main(void)
+# {
+#     unsigned char bytes[] = {1, 2, 0, 9};
+#     scan(bytes);
+#     return bytes[0] != 7 || bytes[1] != 7 ||
+#            bytes[2] != 7 || bytes[3] != 9;
+# }
+# <<<

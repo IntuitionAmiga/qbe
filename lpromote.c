@@ -1459,6 +1459,10 @@ lsinkstep(Fn *fn)
 				continue;
 			last = 0;
 			stop = &b->ins[b->nins];
+			/* A comparison of a loaded value uses a separate SSA
+			 * temporary. The load remains above the step and the
+			 * IE64 emitter checks for register clobbers before
+			 * fusing the comparison with the branch. */
 			for (j=i+1; j<&b->ins[b->nins]; j++)
 				if (isbarrier(j)
 				/* The exit test of the block reads the old pointer:

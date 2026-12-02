@@ -140,6 +140,50 @@ for name in oldcmp oldcmp2 oldcmp3 newcmp; do
 	fi
 done
 
+# A compare of the loaded byte allows the step to sink after the store.
+"$qbe" -t ie64 -O2 -fno-inline -mbranch-imm -o "$tmp.loadcmp" test/ie64-loop-sink-load.ssa
+section "$tmp.loadcmp" scan | awk '
+	{
+		sub(/;.*/, "")
+		gsub(/^[[:space:]]+|[[:space:]]+$/, "")
+		while (match($0, /^[^[:space:]:]+:/)) {
+			# Consecutive labels name the same block.
+			if (seen_insn) {
+				for (label in labels)
+					delete labels[label]
+				seen_insn = 0
+			}
+			labels[substr($0, 1, RLENGTH - 1)] = 1
+			byte = addr = ""
+			stored = stepped = 0
+			sub(/^[^[:space:]:]+:[[:space:]]*/, "")
+		}
+	}
+	/^\.|^$/ { next }
+	{
+		seen_insn = 1
+		op = $1
+		sub(/^[^[:space:]]+[[:space:]]*/, "")
+		n = split($0, args, /[[:space:]]*,[[:space:]]*/)
+		if (op == "load.b" && n == 2 && args[1] ~ /^r[0-9]+$/ &&
+		    args[2] ~ /^\(r[0-9]+\)$/) {
+			byte = args[1]
+			addr = args[2]
+			stored = stepped = 0
+		} else if (op == "store.b" && n == 2 && byte != "" && args[2] == addr) {
+			stored = 1
+		} else if (op == "add.q" && n == 3 && stored && args[1] != byte &&
+		    args[1] == args[2] && args[3] == "#1" && "(" args[1] ")" == addr) {
+			stepped = 1
+		} else if (op == "bne" && n == 3 && stepped && (args[3] in labels) &&
+		    ((args[1] == byte && args[2] == "r0") ||
+		     (args[1] == "r0" && args[2] == byte))) {
+			ok = 1
+			exit
+		}
+	}
+	END { exit !ok }' || fail "scan lost its in-place pointer step or fused branch"
+
 # Entry arguments stay in their registers.
 if rg -q "move.q r30" "$tmp.entry"; then
 	fail "entry register swap"
